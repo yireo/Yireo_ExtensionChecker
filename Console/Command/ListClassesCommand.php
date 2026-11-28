@@ -21,11 +21,13 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface as Output;
 use Throwable;
 use Yireo\ExtensionChecker\PhpClass\ModuleCollector;
+use Yireo\ExtensionChecker\Util\ModuleInfo;
 
 class ListClassesCommand extends Command
 {
     private SerializerInterface $serializer;
     private ModuleCollector $moduleCollector;
+    private ModuleInfo $moduleInfo;
 
     /**
      * DeleteRuleCommand constructor.
@@ -37,11 +39,13 @@ class ListClassesCommand extends Command
     public function __construct(
         SerializerInterface $serializer,
         ModuleCollector  $moduleCollector,
+        ModuleInfo $moduleInfo,
         $name = null
     ) {
         parent::__construct($name);
         $this->serializer = $serializer;
         $this->moduleCollector = $moduleCollector;
+        $this->moduleInfo = $moduleInfo;
     }
 
     /**
@@ -88,6 +92,10 @@ class ListClassesCommand extends Command
 
         if (empty($moduleName) && empty($modulePath)) {
             throw new InvalidArgumentException('Either module name or module path is required');
+        }
+
+        if (empty($moduleName)) {
+            $moduleName = $this->moduleInfo->getModuleNameFromPath($modulePath);
         }
 
         $classNames = $this->moduleCollector->getClassNamesFromModule($moduleName);

@@ -20,11 +20,13 @@ use Symfony\Component\Console\Input\InputInterface as Input;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface as Output;
 use Yireo\ExtensionChecker\ComponentDetector\ComponentDetectorList;
+use Yireo\ExtensionChecker\Util\ModuleInfo;
 
 class ListDependenciesCommand extends Command
 {
     private SerializerInterface $serializer;
     private ComponentDetectorList $componentDetectorList;
+    private ModuleInfo $moduleInfo;
 
     /**
      * DeleteRuleCommand constructor.
@@ -35,12 +37,14 @@ class ListDependenciesCommand extends Command
     public function __construct(
         SerializerInterface   $serializer,
         ComponentDetectorList $componentDetectorList,
+        ModuleInfo $moduleInfo,
                               $name = null
     )
     {
         parent::__construct($name);
         $this->serializer = $serializer;
         $this->componentDetectorList = $componentDetectorList;
+        $this->moduleInfo = $moduleInfo;
     }
 
     /**
@@ -87,6 +91,10 @@ class ListDependenciesCommand extends Command
 
         if (empty($moduleName) && empty($modulePath)) {
             throw new InvalidArgumentException('Either module name or module path is required');
+        }
+
+        if (empty($moduleName)) {
+            $moduleName = $this->moduleInfo->getModuleNameFromPath($modulePath);
         }
 
         $components = $this->componentDetectorList->getComponentsByModuleName($moduleName);

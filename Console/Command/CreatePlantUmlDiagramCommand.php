@@ -21,11 +21,13 @@ use Yireo\ExtensionChecker\Exception\NoClassNameException;
 use Yireo\ExtensionChecker\PhpClass\ClassInspector;
 use Yireo\ExtensionChecker\PhpClass\ClassNameCollector;
 use Yireo\ExtensionChecker\PhpClass\ModuleCollector;
+use Yireo\ExtensionChecker\Util\ModuleInfo;
 
 class CreatePlantUmlDiagramCommand extends Command
 {
     private ModuleCollector $moduleCollector;
     private ClassInspector $classInspector;
+    private ModuleInfo $moduleInfo;
 
     /**
      * CreatePlantUmlDiagramCommand constructor.
@@ -37,11 +39,13 @@ class CreatePlantUmlDiagramCommand extends Command
     public function __construct(
         ModuleCollector $moduleCollector,
         ClassInspector $classInspector,
+        ModuleInfo $moduleInfo,
         ?string $name = null
     ) {
         parent::__construct($name);
         $this->moduleCollector = $moduleCollector;
         $this->classInspector = $classInspector;
+        $this->moduleInfo = $moduleInfo;
     }
 
     /**
@@ -88,6 +92,10 @@ class CreatePlantUmlDiagramCommand extends Command
 
         if (empty($moduleName) && empty($modulePath)) {
             throw new InvalidArgumentException('Either module name or module path is required');
+        }
+
+        if (empty($moduleName)) {
+            $moduleName = $this->moduleInfo->getModuleNameFromPath($modulePath);
         }
 
         $classNames = $this->moduleCollector->getClassNamesFromModule($moduleName);

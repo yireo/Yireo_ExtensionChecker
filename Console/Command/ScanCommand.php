@@ -142,9 +142,15 @@ class ScanCommand extends Command
 
             $moduleNameArray = explode(',', $moduleName);
             $modulePathArray = explode(',', $modulePath);
+            $count = max(count($moduleNameArray), count($modulePathArray));
 
-            foreach ($moduleNameArray as $key => $moduleName) {
-                $modulePath = (empty($moduleName) && $modulePathArray[$key]) ? $modulePathArray[$key] : '';
+            for ($key = 0; $key < $count; $key++) {
+                $moduleName = trim($moduleNameArray[$key] ?? '', " \f\n\r\t\v\x00");
+                $modulePath = $moduleName === '' ? trim($modulePathArray[$key] ?? '', " \f\n\r\t\v\x00") : '';
+                if ($moduleName === '' && $modulePath === '') {
+                    continue;
+                }
+
                 $this->scan->scan($moduleName, $modulePath);
             }
 

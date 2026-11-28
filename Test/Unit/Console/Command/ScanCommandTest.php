@@ -268,6 +268,59 @@ class ScanCommandTest extends TestCase
         $this->assertStringNotContainsString('Found class', $commandTester->getDisplay());
     }
 
+    /**
+     * @dataProvider getModuleAndPathInputs
+     */
+    #[DataProvider('getModuleAndPathInputs')]
+    public function testScansEveryModuleAndPath(array $input, array $expectedScans)
+    {
+        $runtimeConfig = new RuntimeConfig();
+        $scans = [];
+        $scan = $this->createMock(Scan::class);
+        $scan->method('scan')->willReturnCallback(
+            function (string $moduleName, string $modulePath) use (&$scans) {
+                $scans[] = [$moduleName, $modulePath];
+            }
+        );
+
+        $command = new ScanCommand($scan, new Json(), $runtimeConfig, $this->getMessageBucket($runtimeConfig));
+        $this->assertSame(0, (new CommandTester($command))->execute($input));
+        $this->assertSame($expectedScans, $scans);
+    }
+
+    public static function getModuleAndPathInputs(): array
+    {
+        return [
+            'single module' => [['--module' => 'Foo_Bar'], [['Foo_Bar', '']]],
+            'multiple modules' => [['--module' => 'Foo_Bar,Foo_Baz'], [['Foo_Bar', ''], ['Foo_Baz', '']]],
+            'single path' => [['--path' => 'app/code/Foo/Bar'], [['', 'app/code/Foo/Bar']]],
+            'multiple paths' => [
+                ['--path' => 'app/code/Foo/Bar,app/code/Foo/Baz'],
+                [['', 'app/code/Foo/Bar'], ['', 'app/code/Foo/Baz']],
+            ],
+            'module takes precedence over path at same position' => [
+                ['--module' => 'Foo_Bar,', '--path' => 'app/code/Foo/Bar,app/code/Foo/Baz'],
+                [['Foo_Bar', ''], ['', 'app/code/Foo/Baz']],
+            ],
+        ];
+    }
+
+    public function testExceptionMessagesAreShownWithoutVerbosity()
+    {
+        $runtimeConfig = new RuntimeConfig();
+        $messageBucket = $this->getMessageBucket($runtimeConfig);
+        $scan = $this->createMock(Scan::class);
+        $scan->method('scan')->willReturnCallback(function () use ($messageBucket) {
+            $messageBucket->add('ModuleNotFoundException for module "Foo_Bar"', MessageGroupLabels::GROUP_EXCEPTION);
+        });
+
+        $commandTester = new CommandTester(new ScanCommand($scan, new Json(), $runtimeConfig, $messageBucket));
+
+        $this->assertSame(1, $commandTester->execute(['--module' => 'Foo_Bar']));
+        $this->assertStringContainsString('ModuleNotFoundException for module "Foo_Bar"', $commandTester->getDisplay());
+        $this->assertStringContainsString('Exception', $commandTester->getDisplay());
+    }
+
     private function getDebugScan(MessageBucket $messageBucket, bool $withFinding): Scan
     {
         $scan = $this->createMock(Scan::class);
