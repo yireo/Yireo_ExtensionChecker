@@ -49,7 +49,7 @@ class CommandClassDetectorTest extends TestCase
         $cli->method('find')->willReturnCallback(
             fn (string $name) => match ($name) {
                 'yireo_extensionchecker:scan' => $scanCommand,
-                'cache:flush' => new Command('cache:flush'),
+                'yireo_extensionchecker:list:modules' => new Command('yireo_extensionchecker:list:modules'),
                 default => throw new CommandNotFoundException('Not found'),
             }
         );
@@ -66,7 +66,7 @@ class CommandClassDetectorTest extends TestCase
         $classNames = $detector->getClassNames(<<<'PHP'
 <?php
 $this->getApplication()->find('yireo_extensionchecker:scan')->run($input, $output);
-$this->getApplication()->find('cache:flush');
+$this->getApplication()->find('yireo_extensionchecker:list:modules');
 $this->getApplication()->find('unknown:command');
 $this->getApplication()->find($dynamicName);
 PHP);
@@ -74,7 +74,7 @@ PHP);
         $this->assertSame([get_class($scanCommand), Command::class], $classNames);
         $this->assertSame($objectManager, ObjectManager::getInstance(), 'Global ObjectManager is restored');
 
-        $detector->getClassNames("->find('cache:flush')");
+        $detector->getClassNames("->find('yireo_extensionchecker:list:modules')");
     }
 
     public function testClassDetectorListingContainsCommandClassDetector()
