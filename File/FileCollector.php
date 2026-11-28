@@ -53,7 +53,7 @@ class FileCollector implements FileCollectorInterface
 
         $files = [];
         foreach ($finder as $file) {
-            if (!preg_match('/'.$this->fileSuffix.'$/', $file->getRelativePathname())) {
+            if (!preg_match('/' . preg_quote($this->fileSuffix, '/') . '$/', $file->getRelativePathname())) {
                 continue;
             }
 
