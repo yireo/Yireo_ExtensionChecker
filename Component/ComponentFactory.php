@@ -6,10 +6,10 @@ use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Exception\NotFoundException;
 use Magento\Framework\ObjectManagerInterface;
+use RuntimeException;
 use Yireo\ExtensionChecker\Composer\ComposerFileProvider;
 use Yireo\ExtensionChecker\Composer\ComposerProvider;
 use Yireo\ExtensionChecker\Config\RuntimeConfig;
-use Yireo\ExtensionChecker\Exception\ModuleNotFoundException;
 use Yireo\ExtensionChecker\Message\MessageBucket;
 
 class ComponentFactory
@@ -71,7 +71,7 @@ class ComponentFactory
             $this->runtimeConfig->debugMessage('Component by module name: '.$moduleName);
             $composerFile = $this->composerFileProvider->getComposerFileByModuleName($moduleName);
             $packageName = $composerFile->getName();
-        } catch (FileSystemException|NotFoundException|ModuleNotFoundException $e) {
+        } catch (FileSystemException|NotFoundException|RuntimeException $e) {
             $packageName = '';
             $this->messageBucket->debug($e->getMessage());
         }

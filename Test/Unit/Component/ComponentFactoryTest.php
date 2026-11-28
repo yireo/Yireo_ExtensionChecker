@@ -5,6 +5,7 @@ namespace Yireo\ExtensionChecker\Test\Unit\Component;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\ObjectManagerInterface;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Yireo\ExtensionChecker\Component\Component;
 use Yireo\ExtensionChecker\Component\ComponentFactory;
 use Yireo\ExtensionChecker\Composer\ComposerFile;
@@ -75,6 +76,12 @@ class ComponentFactoryTest extends TestCase
         $this->assertSame('', $component->getPackageName());
     }
 
+    public function testModuleWithoutComposerNameGetsEmptyPackageName()
+    {
+        $component = $this->getComponentFactory()->createByModuleName('Foo_NoName');
+        $this->assertSame('', $component->getPackageName());
+    }
+
     public function testCreateByLibraryName()
     {
         $componentFactory = $this->getComponentFactory();
@@ -106,6 +113,12 @@ class ComponentFactoryTest extends TestCase
         $composerFileProvider->method('getComposerFileByModuleName')->willReturnCallback(
             function (string $moduleName) {
                 $this->composerLookups++;
+                if ($moduleName === 'Foo_NoName') {
+                    $composerFile = $this->createMock(ComposerFile::class);
+                    $composerFile->method('getName')->willThrowException(new RuntimeException('No "name"'));
+                    return $composerFile;
+                }
+
                 if ($moduleName !== 'Foo_Bar') {
                     throw new ModuleNotFoundException('Module "' . $moduleName . '" not found');
                 }
