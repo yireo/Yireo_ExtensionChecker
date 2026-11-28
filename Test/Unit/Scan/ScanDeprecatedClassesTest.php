@@ -39,7 +39,9 @@ class ScanDeprecatedClassesTest extends TestCase
         $messageBucket = $this->createMock(MessageBucket::class);
         $messageBucket->expects($this->once())->method('add')->with(
             'Usage of class "Foo\Deprecated" is deprecated',
-            MessageGroupLabels::GROUP_PHP_DEPRECATED
+            MessageGroupLabels::GROUP_PHP_DEPRECATED,
+            '',
+            'Foo_Bar'
         );
 
         (new ScanDeprecatedClasses($messageBucket, $classInspector, $moduleCollector))->scan('Foo_Bar');

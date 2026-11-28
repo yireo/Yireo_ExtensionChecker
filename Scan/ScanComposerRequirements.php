@@ -155,7 +155,7 @@ class ScanComposerRequirements
         }
 
         $message = 'Composer requirement "'.$requirement.'" possibly not needed';
-        $this->messageBucket->add($message, MessageGroupLabels::GROUP_UNNECESSARY_COMPOSER_DEP);
+        $this->messageBucket->add($message, MessageGroupLabels::GROUP_UNNECESSARY_COMPOSER_DEP, '', $moduleName);
     }
 
     /**

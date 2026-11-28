@@ -83,7 +83,7 @@ class ScanTest extends TestCase
             'message' => 'Usage of class "' . Registry::class . '" is deprecated',
             'group' => MessageGroupLabels::GROUP_PHP_DEPRECATED,
             'suggestion' => '',
-            'module' => '',
+            'module' => 'Foo_Bar',
         ]], $this->getMessageArrays());
     }
 
