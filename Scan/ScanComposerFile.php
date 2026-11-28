@@ -6,6 +6,7 @@ use Exception;
 use GuzzleHttp\ClientFactory;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\FileSystemException;
+use RuntimeException;
 use Yireo\ExtensionChecker\Composer\ComposerFileProvider;
 use Yireo\ExtensionChecker\Message\MessageBucket;
 use Yireo\ExtensionChecker\Message\MessageGroupLabels;
@@ -47,7 +48,13 @@ class ScanComposerFile
     public function scan(string $moduleName)
     {
         $composerFile = $this->composerFileProvider->getComposerFileByModuleName($moduleName);
-        $licenses = $composerFile->get('license');
+        try {
+            $licenses = $composerFile->get('license');
+        } catch (RuntimeException $runtimeException) {
+            $this->addInvalidLicenseMessage($moduleName);
+            return;
+        }
+
         if (is_string($licenses)) {
             $licenses = [$licenses];
         }

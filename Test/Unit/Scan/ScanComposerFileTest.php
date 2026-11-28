@@ -10,6 +10,7 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem\Driver\File as FileDriver;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Yireo\ExtensionChecker\Composer\ComposerFile;
 use Yireo\ExtensionChecker\Composer\ComposerFileProvider;
 use Yireo\ExtensionChecker\Message\MessageBucket;
@@ -104,6 +105,17 @@ class ScanComposerFileTest extends TestCase
             [1],
             [1.5],
         ];
+    }
+
+    public function testScanWithMissingLicense()
+    {
+        $composerFile = $this->createMock(ComposerFile::class);
+        $composerFile->method('get')->with('license')->willThrowException(new RuntimeException('No "license"'));
+
+        $this->getScanComposerFile(null, null, $composerFile)->scan('Foo_Bar');
+        $this->assertSame([
+            ['Composer file mentions an invalid license', MessageGroupLabels::GROUP_COMPOSER_ISSUES],
+        ], $this->messages);
     }
 
     public function testScanFetchesLicenseListWithTimeoutsAndWritesCache()
@@ -294,10 +306,15 @@ class ScanComposerFileTest extends TestCase
         ];
     }
 
-    private function getScanComposerFile(mixed $license, ?Client $client = null): ScanComposerFile
-    {
-        $composerFile = $this->createMock(ComposerFile::class);
-        $composerFile->method('get')->with('license')->willReturn($license);
+    private function getScanComposerFile(
+        mixed $license,
+        ?Client $client = null,
+        ?ComposerFile $composerFile = null
+    ): ScanComposerFile {
+        if (null === $composerFile) {
+            $composerFile = $this->createMock(ComposerFile::class);
+            $composerFile->method('get')->with('license')->willReturn($license);
+        }
 
         $composerFileProvider = $this->createMock(ComposerFileProvider::class);
         $composerFileProvider->method('getComposerFileByModuleName')->with('Foo_Bar')->willReturn($composerFile);
