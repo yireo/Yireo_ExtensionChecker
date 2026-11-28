@@ -64,7 +64,7 @@ class Message
      */
     public function isDebug(): bool
     {
-        return $this->getGroup() === MessageGroupLabels::GROUP_EXCEPTION;
+        return $this->getGroup() === MessageGroupLabels::GROUP_DEBUG;
     }
 
     /**
