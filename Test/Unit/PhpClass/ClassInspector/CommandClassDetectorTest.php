@@ -1,0 +1,93 @@
+<?php declare(strict_types=1);
+
+namespace Yireo\ExtensionChecker\Test\Unit\PhpClass\ClassInspector;
+
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Console\Cli;
+use Magento\Framework\Console\CliFactory;
+use Magento\Framework\ObjectManagerInterface;
+use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\CommandNotFoundException;
+use Yireo\ExtensionChecker\Console\Command\ScanCommand;
+use Yireo\ExtensionChecker\PhpClass\ClassInspector\ClassDetectorListing;
+use Yireo\ExtensionChecker\PhpClass\ClassInspector\CommandClassDetector;
+
+class CommandClassDetectorTest extends TestCase
+{
+    private ?ObjectManagerInterface $originalObjectManager;
+
+    protected function setUp(): void
+    {
+        $property = new ReflectionProperty(ObjectManager::class, '_instance');
+        $this->originalObjectManager = $property->getValue();
+    }
+
+    protected function tearDown(): void
+    {
+        (new ReflectionProperty(ObjectManager::class, '_instance'))->setValue(null, $this->originalObjectManager);
+        parent::tearDown();
+    }
+
+    public function testReturnsNoClassNamesWithoutFindCalls()
+    {
+        $cliFactory = $this->getCliFactory();
+        $cliFactory->expects($this->never())->method('create');
+
+        $detector = new CommandClassDetector($cliFactory);
+        $this->assertSame([], $detector->getClassNames('<?php $this->getApplication()->run();'));
+    }
+
+    public function testReturnsClassNamesOfFoundCommands()
+    {
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        ObjectManager::setInstance($objectManager);
+
+        $scanCommand = $this->getMockBuilder(ScanCommand::class)->disableOriginalConstructor()->getMock();
+        $cli = $this->createMock(Cli::class);
+        $cli->method('find')->willReturnCallback(
+            fn (string $name) => match ($name) {
+                'yireo_extensionchecker:scan' => $scanCommand,
+                'cache:flush' => new Command('cache:flush'),
+                default => throw new CommandNotFoundException('Not found'),
+            }
+        );
+
+        $cliFactory = $this->getCliFactory();
+        $cliFactory->expects($this->once())->method('create')->willReturnCallback(
+            function () use ($cli) {
+                ObjectManager::setInstance($this->createMock(ObjectManagerInterface::class));
+                return $cli;
+            }
+        );
+
+        $detector = new CommandClassDetector($cliFactory);
+        $classNames = $detector->getClassNames(<<<'PHP'
+<?php
+$this->getApplication()->find('yireo_extensionchecker:scan')->run($input, $output);
+$this->getApplication()->find('cache:flush');
+$this->getApplication()->find('unknown:command');
+$this->getApplication()->find($dynamicName);
+PHP);
+
+        $this->assertSame([get_class($scanCommand), Command::class], $classNames);
+        $this->assertSame($objectManager, ObjectManager::getInstance(), 'Global ObjectManager is restored');
+
+        $detector->getClassNames("->find('cache:flush')");
+    }
+
+    public function testClassDetectorListingContainsCommandClassDetector()
+    {
+        $detector = new CommandClassDetector($this->getCliFactory());
+        $this->assertSame([$detector], (new ClassDetectorListing($detector))->get());
+    }
+
+    private function getCliFactory(): CliFactory
+    {
+        return $this->getMockBuilder(CliFactory::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['create'])
+            ->getMock();
+    }
+}
