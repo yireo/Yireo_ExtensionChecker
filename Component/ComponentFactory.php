@@ -21,6 +21,11 @@ class ComponentFactory
     private RuntimeConfig $runtimeConfig;
 
     /**
+     * @var Component[]
+     */
+    private array $components = [];
+
+    /**
      * @param ObjectManagerInterface $objectManager
      * @param ComposerFileProvider $composerFileProvider
      * @param ComposerProvider $composerProvider
@@ -46,9 +51,20 @@ class ComponentFactory
      */
     public function createByModuleName(string $moduleName, bool $hardRequirement = false): Component
     {
-        static $components = [];
-        if (isset($components[$moduleName])) {
-            return $components[$moduleName];
+        if (isset($this->components[$moduleName])) {
+            $component = $this->components[$moduleName];
+            if ($hardRequirement === false || $component->isHardRequirement()) {
+                return $component;
+            }
+
+            $this->components[$moduleName] = $this->createComponent(
+                $moduleName,
+                $component->getPackageName(),
+                $component->getPackageVersion(),
+                true
+            );
+
+            return $this->components[$moduleName];
         }
 
         try {
@@ -62,15 +78,29 @@ class ComponentFactory
 
         $packageVersion = $this->composerProvider->getVersionByComposerName($packageName);
 
-        $components[$moduleName] = $this->objectManager->create(Component::class, [
+        $this->components[$moduleName] = $this->createComponent(
+            $moduleName,
+            $packageName,
+            $packageVersion,
+            $hardRequirement
+        );
+
+        return $this->components[$moduleName];
+    }
+
+    private function createComponent(
+        string $moduleName,
+        string $packageName,
+        string $packageVersion,
+        bool $hardRequirement
+    ): Component {
+        return $this->objectManager->create(Component::class, [
             'componentName' => $moduleName,
             'componentType' => ComponentRegistrar::MODULE,
             'packageName' => $packageName,
             'packageVersion' => $packageVersion,
             'hardRequirement' => $hardRequirement
         ]);
-
-        return $components[$moduleName];
     }
 
     /**
