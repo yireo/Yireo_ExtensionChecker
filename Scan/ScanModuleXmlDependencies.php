@@ -69,16 +69,15 @@ class ScanModuleXmlDependencies
 
         foreach ($moduleXmlComponents as $moduleXmlComponent) {
             if ($this->runtimeConfig->isModuleWhitelisted($moduleXmlComponent->getComponentName())) {
-                break;
+                continue;
+            }
+
+            if ($this->checkerConfiguration->isComponentIgnored($moduleName, $moduleXmlComponent)) {
+                continue;
             }
 
             $isModuleXmlComponentFoundInDetectedComponents = false;
             foreach ($components as $component) {
-                if ($this->checkerConfiguration->isComponentIgnored($moduleName, $moduleXmlComponent)) {
-                    $isModuleXmlComponentFoundInDetectedComponents = true;
-                    break;
-                }
-
                 if ($component->getComponentName() === $moduleXmlComponent->getComponentName()) {
                     $isModuleXmlComponentFoundInDetectedComponents = true;
                     break;
