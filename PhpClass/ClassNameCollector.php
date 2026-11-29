@@ -48,6 +48,10 @@ class ClassNameCollector
                 continue;
             }
 
+            if (strstr($file, '/view/')) {
+                continue;
+            }
+
             try {
                 $classNames[] = $this->getClassNameFromFile($file);
             } catch (Throwable $e) {
