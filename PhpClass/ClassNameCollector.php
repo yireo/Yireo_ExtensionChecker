@@ -16,6 +16,13 @@ class ClassNameCollector
     private MessageBucket $messageBucket;
 
     /**
+     * Test classes may extend classes (like the Magento TestFramework) that can not be loaded outside of tests
+     *
+     * @var array<string, bool>
+     */
+    private array $testClassNames = [];
+
+    /**
      * @param ClassInspector $classInspector
      * @param MessageBucket $messageBucket
      */
@@ -53,7 +60,11 @@ class ClassNameCollector
             }
 
             try {
-                $classNames[] = $this->getClassNameFromFile($file);
+                $className = $this->getClassNameFromFile($file);
+                $classNames[] = $className;
+                if (strstr($file, '/Test/')) {
+                    $this->testClassNames[$className] = true;
+                }
             } catch (Throwable $e) {
                 $this->messageBucket->add($e->getMessage(), MessageGroupLabels::GROUP_EXCEPTION);
                 continue;
@@ -109,6 +120,11 @@ class ClassNameCollector
                 $tmpClassNames = $this->classInspector->setClassName($className)->getDependencies();
             } catch (NoClassNameException $exception) {
                 $message = 'NoClassNameException for "' . $className . '": ' . $exception->getMessage();
+                if (isset($this->testClassNames[$className])) {
+                    $this->messageBucket->debug($message);
+                    continue;
+                }
+
                 $this->messageBucket->add($message, MessageGroupLabels::GROUP_EXCEPTION);
                 continue;
             } catch (ReflectionException $exception) {
