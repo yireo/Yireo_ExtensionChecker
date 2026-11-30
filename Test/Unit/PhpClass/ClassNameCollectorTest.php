@@ -47,6 +47,42 @@ class ClassNameCollectorTest extends TestCase
         $this->assertSame(['Acme\Example\Model\Foo'], $classNames);
     }
 
+    public function testClassConstantIsNotTakenAsClassName(): void
+    {
+        $file = $this->moduleDir . '/Model/Bar.php';
+        file_put_contents(
+            $file,
+            "<?php\nnamespace Acme\\Example\\Model;\n\$x = Foo::class;\n\$x->run();\nfinal class Bar { public function run() { return \\stdClass::class; } }\n"
+        );
+
+        $collector = new ClassNameCollector($this->createStub(ClassInspector::class), $this->createStub(MessageBucket::class));
+
+        try {
+            $this->assertSame('Acme\Example\Model\Bar', $collector->getClassNameFromFile($file));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testScriptWithClassConstantIsSkipped(): void
+    {
+        $file = $this->moduleDir . '/appserver.php';
+        file_put_contents(
+            $file,
+            "<?php\nuse Acme\\Example\\Model\\Foo;\n\$objectManager->get(Foo::class)->run(\$bootstrap);\n"
+        );
+
+        $messageBucket = $this->createMock(MessageBucket::class);
+        $messageBucket->expects($this->never())->method('add');
+        $collector = new ClassNameCollector($this->createStub(ClassInspector::class), $messageBucket);
+
+        try {
+            $this->assertSame([], $collector->getClassNamesFromFiles([$file]));
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function testUnloadableTestClassesAreOnlyReportedAsDebug(): void
     {
         mkdir($this->moduleDir . '/Test/Integration', 0777, true);

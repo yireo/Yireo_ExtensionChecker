@@ -67,6 +67,9 @@ class ClassNameCollector
                 if (strstr($relativeFile, '/Test/')) {
                     $this->testClassNames[$className] = true;
                 }
+            } catch (EmptyClassNameException $e) {
+                $this->messageBucket->debug($e->getMessage());
+                continue;
             } catch (Throwable $e) {
                 $this->messageBucket->add($e->getMessage(), MessageGroupLabels::GROUP_EXCEPTION);
                 continue;
@@ -222,10 +225,16 @@ class ClassNameCollector
     {
         $foundClass = false;
         $class = '';
+        $previousToken = null;
 
         foreach ($tokens as $token) {
-            if (is_array($token) && ($token[0] === T_CLASS || $token[0] === T_INTERFACE || $token[0] === T_TRAIT)) {
+            if (is_array($token) && ($token[0] === T_CLASS || $token[0] === T_INTERFACE || $token[0] === T_TRAIT)
+                && !(is_array($previousToken) && $previousToken[0] === T_DOUBLE_COLON)) {
                 $foundClass = true;
+            }
+
+            if (!is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                $previousToken = $token;
             }
 
             if ($foundClass === true) {
