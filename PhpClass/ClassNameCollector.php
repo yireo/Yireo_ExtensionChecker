@@ -36,9 +36,10 @@ class ClassNameCollector
 
     /**
      * @param string[] $files
+     * @param string $moduleFolder Folder that the exclusion patterns are relative to
      * @return string[]
      */
-    public function getClassNamesFromFiles(array $files): array
+    public function getClassNamesFromFiles(array $files, string $moduleFolder = ''): array
     {
         $classNames = [];
 
@@ -47,22 +48,23 @@ class ClassNameCollector
                 continue;
             }
 
-            if (strstr($file, '/_files/')) {
+            $relativeFile = $this->getRelativeFile($file, $moduleFolder);
+            if (strstr($relativeFile, '/_files/')) {
                 continue;
             }
 
-            if (strstr($file, '/Test/Mftf/') || strstr($file, '/Test/Fixture/')) {
+            if (strstr($relativeFile, '/Test/Mftf/') || strstr($relativeFile, '/Test/Fixture/')) {
                 continue;
             }
 
-            if (strstr($file, '/view/')) {
+            if (strstr($relativeFile, '/view/')) {
                 continue;
             }
 
             try {
                 $className = $this->getClassNameFromFile($file);
                 $classNames[] = $className;
-                if (strstr($file, '/Test/')) {
+                if (strstr($relativeFile, '/Test/')) {
                     $this->testClassNames[$className] = true;
                 }
             } catch (Throwable $e) {
@@ -72,6 +74,20 @@ class ClassNameCollector
         }
 
         return $classNames;
+    }
+
+    private function getRelativeFile(string $file, string $moduleFolder): string
+    {
+        if ($moduleFolder === '') {
+            return $file;
+        }
+
+        $moduleFolder = rtrim(realpath($moduleFolder) ?: $moduleFolder, '/') . '/';
+        if (!str_starts_with($file, $moduleFolder)) {
+            return $file;
+        }
+
+        return '/' . substr($file, strlen($moduleFolder));
     }
 
     /**

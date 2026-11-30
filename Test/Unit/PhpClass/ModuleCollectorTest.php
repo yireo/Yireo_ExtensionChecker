@@ -19,7 +19,7 @@ class ModuleCollectorTest extends TestCase
         $fileCollector->method('getFilesFromFolder')->with('/module')->willReturn(['/module/Foo.php']);
 
         $classNameCollector = $this->createMock(ClassNameCollector::class);
-        $classNameCollector->method('getClassNamesFromFiles')->with(['/module/Foo.php'])->willReturn(['Foo\Bar\Foo']);
+        $classNameCollector->method('getClassNamesFromFiles')->with(['/module/Foo.php'], '/module')->willReturn(['Foo\Bar\Foo']);
 
         $moduleCollector = new ModuleCollector($moduleInfo, $fileCollector, $classNameCollector);
         $this->assertSame(['Foo\Bar\Foo'], $moduleCollector->getClassNamesFromModule('Foo_Bar'));

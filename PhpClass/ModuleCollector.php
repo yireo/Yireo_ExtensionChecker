@@ -30,6 +30,6 @@ class ModuleCollector
     {
         $moduleFolder = $this->moduleInfo->getModuleFolder($moduleName);
         $files = $this->fileCollector->getFilesFromFolder($moduleFolder);
-        return $this->classNameCollector->getClassNamesFromFiles($files);
+        return $this->classNameCollector->getClassNamesFromFiles($files, $moduleFolder);
     }
 }
