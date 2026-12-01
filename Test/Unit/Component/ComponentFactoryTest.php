@@ -72,8 +72,11 @@ class ComponentFactoryTest extends TestCase
 
     public function testUnknownModuleGetsEmptyPackageName()
     {
-        $component = $this->getComponentFactory()->createByModuleName('Unknown_Module');
+        $component = $this->getComponentFactory()->createByModuleName('Unknown_Module', true);
+        $this->assertSame('Unknown_Module', $component->getComponentName());
         $this->assertSame('', $component->getPackageName());
+        $this->assertSame('', $component->getPackageVersion());
+        $this->assertTrue($component->isHardRequirement());
     }
 
     public function testModuleWithoutComposerNameGetsEmptyPackageName()

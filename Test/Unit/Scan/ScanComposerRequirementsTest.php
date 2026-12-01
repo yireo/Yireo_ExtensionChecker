@@ -47,6 +47,17 @@ class ScanComposerRequirementsTest extends TestCase
         $this->assertContains(MessageGroupLabels::GROUP_MISSING_COMPOSER_DEP, $this->getMessageGroups());
     }
 
+    public function testMissingDependencyWithoutPackageNameIsReportedByModuleName()
+    {
+        $this->scan([], [
+            new Component('Foo_Disabled', 'module', '', '', true),
+        ]);
+
+        $messages = array_column($this->messages, 'message');
+        $this->assertContains('No composer dependency found for "Foo_Disabled"', $messages);
+        $this->assertNotContains('No composer dependency found for ""', $messages);
+    }
+
     public function testSoftRequirementIsNotReported()
     {
         $this->scan([], [

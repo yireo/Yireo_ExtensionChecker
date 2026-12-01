@@ -61,8 +61,42 @@ class OtherModuleInfoTest extends TestCase
         ];
     }
 
-    private function getOtherModuleInfo(): OtherModuleInfo
+    public function testGetByNameResolvesPathThroughComponentRegistrar()
     {
-        return new OtherModuleInfo(new File(), $this->createMock(ComponentRegistrar::class));
+        $moduleFolder = $this->createTemporaryFolder([
+            'etc/module.xml' => '<config><module name="Foo_Disabled"/></config>',
+        ]);
+
+        $componentRegistrar = $this->createMock(ComponentRegistrar::class);
+        $componentRegistrar->expects($this->once())
+            ->method('getPath')
+            ->with(ComponentRegistrar::MODULE, 'Foo_Disabled')
+            ->willReturn($moduleFolder);
+
+        $otherModuleInfo = $this->getOtherModuleInfo($componentRegistrar);
+        $expected = [
+            'path' => $moduleFolder,
+            'name' => 'Foo_Disabled',
+            'setup_version' => '',
+            'sequence' => [],
+        ];
+
+        $this->assertSame($expected, $otherModuleInfo->getByName('Foo_Disabled'));
+        $this->assertSame($expected, $otherModuleInfo->getByName('Foo_Disabled'));
+    }
+
+    public function testGetByNameWithUnregisteredModule()
+    {
+        $componentRegistrar = $this->createMock(ComponentRegistrar::class);
+        $componentRegistrar->method('getPath')->willReturn(null);
+
+        $this->expectException(ModuleNotFoundException::class);
+        $this->expectExceptionMessage('Unable to find path for module "Foo_Unknown"');
+        $this->getOtherModuleInfo($componentRegistrar)->getByName('Foo_Unknown');
+    }
+
+    private function getOtherModuleInfo(?ComponentRegistrar $componentRegistrar = null): OtherModuleInfo
+    {
+        return new OtherModuleInfo(new File(), $componentRegistrar ?? $this->createMock(ComponentRegistrar::class));
     }
 }
