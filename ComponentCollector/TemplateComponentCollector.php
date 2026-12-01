@@ -42,10 +42,24 @@ class TemplateComponentCollector extends AbstractComponentCollector
     public function getComponentsFromFile(string $file): array
     {
         $fileRead = $this->fileReadFactory->create($file, 'file');
-        $contents = $fileRead->readAll();
+        $contents = $this->stripHtmlComments($this->stripPhpComments($fileRead->readAll()));
         $components = $this->findComponentsByModuleName($contents, true);
         $components = array_merge($components, $this->findComponentsByClassName($contents, true));
         $components = array_merge($components, $this->findComponentsByPattern($contents, $this->patterns));
         return $components;
+    }
+
+    private function stripPhpComments(string $contents): string
+    {
+        $stripped = '';
+        foreach (token_get_all($contents) as $token) {
+            if (is_array($token) && $token[0] === T_COMMENT) {
+                continue;
+            }
+
+            $stripped .= is_array($token) ? $token[1] : $token;
+        }
+
+        return $stripped;
     }
 }
