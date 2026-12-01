@@ -47,6 +47,20 @@ class AbstractComponentCollector
      * @param bool $hardRequirement
      * @return Component[]
      */
+    protected function findComponentsByRequireJsModuleId(string $content, bool $hardRequirement = false): array
+    {
+        if (!preg_match_all('#[\'"]([A-Z][A-Za-z0-9]*_[A-Za-z0-9]+)/#', $content, $matches)) {
+            return [];
+        }
+
+        $components = [];
+        foreach (array_unique($matches[1]) as $moduleName) {
+            $components[] = $this->componentFactory->createByModuleName($moduleName, $hardRequirement);
+        }
+
+        return $components;
+    }
+
     protected function findComponentsByClassName(string $content, bool $hardRequirement = false): array
     {
         if (!preg_match_all('#([\\\]?)([A-Z]{1})([A-Za-z0-9\\\]+)#', $content, $matches)) {

@@ -34,6 +34,7 @@
                 <item name="layout" xsi:type="object">Yireo\ExtensionChecker\ComponentDetector\LayoutComponentDetector</item>
                 <item name="template" xsi:type="object">Yireo\ExtensionChecker\ComponentDetector\TemplateComponentDetector</item>
                 <item name="xml" xsi:type="object">Yireo\ExtensionChecker\ComponentDetector\XmlComponentDetector</item>
+                <item name="js" xsi:type="object">Yireo\ExtensionChecker\ComponentDetector\JsComponentDetector</item>
                 <item name="guess" xsi:type="object">Yireo\ExtensionChecker\ComponentDetector\GuessComponentDetector</item>
             </argument>
         </arguments>
@@ -86,6 +87,50 @@
     <type name="Yireo\ExtensionChecker\ComponentDetector\XmlComponentDetector">
         <arguments>
             <argument name="fileCollector" xsi:type="object">Yireo\ExtensionChecker\Virtual\XmlFileCollector</argument>
+        </arguments>
+    </type>
+
+    <virtualType type="Yireo\ExtensionChecker\File\FileCollector" name="Yireo\ExtensionChecker\Virtual\JsFileCollector">
+        <arguments>
+            <argument name="fileFolder" xsi:type="string">view</argument>
+            <argument name="fileNamePatterns" xsi:type="array">
+                <item name="js" xsi:type="string">*.js</item>
+            </argument>
+            <argument name="excludedFileNamePatterns" xsi:type="array">
+                <item name="min_js" xsi:type="string">*.min.js</item>
+            </argument>
+            <argument name="maxFileSize" xsi:type="number">1048576</argument>
+            <argument name="skipExternalFiles" xsi:type="boolean">true</argument>
+        </arguments>
+    </virtualType>
+
+    <virtualType type="Yireo\ExtensionChecker\File\FileCollector" name="Yireo\ExtensionChecker\Virtual\KoTemplateFileCollector">
+        <arguments>
+            <argument name="fileFolder" xsi:type="string">view</argument>
+            <argument name="fileNamePatterns" xsi:type="array">
+                <item name="html" xsi:type="string">*.html</item>
+            </argument>
+            <argument name="maxFileSize" xsi:type="number">1048576</argument>
+            <argument name="skipExternalFiles" xsi:type="boolean">true</argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Yireo\ExtensionChecker\ComponentDetector\JsComponentDetector">
+        <arguments>
+            <argument name="jsFileCollector" xsi:type="object">Yireo\ExtensionChecker\Virtual\JsFileCollector</argument>
+            <argument name="koTemplateFileCollector" xsi:type="object">Yireo\ExtensionChecker\Virtual\KoTemplateFileCollector</argument>
+        </arguments>
+    </type>
+
+    <type name="Yireo\ExtensionChecker\ComponentCollector\JsComponentCollector">
+        <arguments>
+            <argument name="aliases" xsi:type="array">
+                <item name="uiComponent" xsi:type="string">Magento_Ui</item>
+                <item name="uiRegistry" xsi:type="string">Magento_Ui</item>
+                <item name="uiElement" xsi:type="string">Magento_Ui</item>
+                <item name="uiLayout" xsi:type="string">Magento_Ui</item>
+                <item name="uiCollection" xsi:type="string">Magento_Ui</item>
+            </argument>
         </arguments>
     </type>
 

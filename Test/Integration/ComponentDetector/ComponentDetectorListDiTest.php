@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Yireo\ExtensionChecker\Component\Component;
 use Yireo\ExtensionChecker\ComponentDetector\ComponentDetectorList;
 use Yireo\ExtensionChecker\ComponentDetector\GuessComponentDetector;
+use Yireo\ExtensionChecker\ComponentDetector\JsComponentDetector;
 use Yireo\ExtensionChecker\ComponentDetector\LayoutComponentDetector;
 use Yireo\ExtensionChecker\ComponentDetector\PhpClassComponentDetector;
 use Yireo\ExtensionChecker\ComponentDetector\PhpFileComponentDetector;
@@ -26,13 +27,14 @@ class ComponentDetectorListDiTest extends TestCase
     {
         $detectors = ObjectManager::getInstance()->get(ComponentDetectorList::class)->getComponentDetectors();
 
-        $this->assertSame(['php_class', 'php_file', 'layout', 'template', 'xml', 'guess'], array_keys($detectors));
+        $this->assertSame(['php_class', 'php_file', 'layout', 'template', 'xml', 'js', 'guess'], array_keys($detectors));
         $this->assertSame([
             PhpClassComponentDetector::class,
             PhpFileComponentDetector::class,
             LayoutComponentDetector::class,
             TemplateComponentDetector::class,
             XmlComponentDetector::class,
+            JsComponentDetector::class,
             GuessComponentDetector::class,
         ], array_values(array_map(fn (object $detector) => get_class($detector), $detectors)));
     }

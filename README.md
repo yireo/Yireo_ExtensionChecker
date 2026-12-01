@@ -57,6 +57,15 @@ Class dependencies (injected via the constructor) are traced back to their corre
 
 Also, by tokenizing the PHP source, it is detected whether the `composer.json` file should reflect a specific PHP extension (for example, `ext-json`) when an extension-specific PHP function is used (for example, `json_encode`).
 
+## JavaScript and KnockoutJS templates
+JavaScript files under `view/` and KnockoutJS templates under `view/*/web/template/` are scanned for RequireJS module IDs (like `'Magento_Checkout/js/model/quote'`) and for the aliases `uiComponent`, `uiRegistry`, `uiElement`, `uiLayout` and `uiCollection` (which point to `Magento_Ui`):
+
+- Modules used in `define()`, `require()` or KnockoutJS templates count as hard requirements, which need to be added to `composer.json` and `module.xml`.
+- Modules mentioned in `requirejs-config.js` (mixins, `map`, `shim`, `paths`) count as soft requirements only, because these are only used if the targeted module is present.
+- Library IDs without a module prefix (like `jquery` or `mage/url`) are ignored, as are comments, `*.min.js` files, files larger than 1 MB, the folders `node_modules` and `bower_components` and files symlinked from outside of the module.
+
+If a JavaScript dependency is reported that you consider optional, add it to the `ignore` list of the `.yireo-extension-checker.json` file (see below).
+
 ## @todo: Hard-coded Proxies
 A Proxy is a DI trick which should be configured in the `di.xml` file of a module and not be hard-coded in PHP. The extension could report this.
 

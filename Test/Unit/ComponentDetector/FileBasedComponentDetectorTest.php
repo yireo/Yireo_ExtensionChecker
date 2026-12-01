@@ -6,6 +6,8 @@ use Magento\Framework\Filesystem\DriverPool;
 use Magento\Framework\Filesystem\File\ReadFactory as FileReadFactory;
 use PHPUnit\Framework\TestCase;
 use Yireo\ExtensionChecker\Component\Component;
+use Yireo\ExtensionChecker\ComponentCollector\JsComponentCollector;
+use Yireo\ExtensionChecker\ComponentCollector\KoTemplateComponentCollector;
 use Yireo\ExtensionChecker\ComponentCollector\LayoutComponentCollector;
 use Yireo\ExtensionChecker\ComponentCollector\TemplateComponentCollector;
 use Yireo\ExtensionChecker\ComponentCollector\XmlComponentCollector;
@@ -113,9 +115,34 @@ class FileBasedComponentDetectorTest extends TestCase
         $this->assertSame([], $detector->getComponentsByModuleName('Foo_Bar'));
     }
 
-    public function testJsDetectorFindsNothing()
+    public function testJsDetectorMergesJsAndKoTemplateComponents()
     {
-        $this->assertSame([], (new JsComponentDetector())->getComponentsByModuleName('Foo_Bar'));
+        $jsCollector = $this->createMock(JsComponentCollector::class);
+        $jsCollector->method('getComponentsFromFile')->willReturnMap([
+            ['/module/view/frontend/web/js/a.js', [new Component('Foo_A')]],
+            ['/module/view/frontend/requirejs-config.js', [new Component('Foo_B')]],
+        ]);
+
+        $koCollector = $this->createMock(KoTemplateComponentCollector::class);
+        $koCollector->expects($this->once())->method('getComponentsFromFile')
+            ->with('/module/view/frontend/web/template/c.html')
+            ->willReturn([new Component('Foo_C')]);
+
+        $detector = new JsComponentDetector(
+            $this->getFileCollector('/module', [
+                '/module/view/frontend/web/js/a.js',
+                '/module/view/frontend/requirejs-config.js',
+            ]),
+            $this->getFileCollector('/module', [
+                '/module/view/frontend/web/template/c.html',
+                '/module/view/frontend/web/html/d.html',
+            ]),
+            $this->getModuleInfo('/module'),
+            $jsCollector,
+            $koCollector
+        );
+
+        $this->assertSame(['Foo_A', 'Foo_B', 'Foo_C'], $this->getNames($detector->getComponentsByModuleName('Foo_Bar')));
     }
 
     private function getFileCollector(string $expectedFolder, array $files): FileCollectorInterface
