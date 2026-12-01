@@ -2,20 +2,17 @@
 
 namespace Yireo\ExtensionChecker\PhpClass\ClassInspector;
 
-use Magento\Framework\App\ObjectManager;
-use Magento\Framework\Console\Cli as CliApplication;
-use Magento\Framework\Console\CliFactory as CliApplicationFactory;
-use Symfony\Component\Console\Exception\CommandNotFoundException;
+use Magento\Framework\Console\CommandListInterface;
 
 class CommandClassDetector implements ClassDetectorInterface
 {
-    private CliApplicationFactory $cliApplicationFactory;
-    private ?CliApplication $cliApplication = null;
+    private CommandListInterface $commandList;
+    private ?array $commandClassNames = null;
 
     public function __construct(
-        CliApplicationFactory $cliApplicationFactory
+        CommandListInterface $commandList
     ) {
-        $this->cliApplicationFactory = $cliApplicationFactory;
+        $this->commandList = $commandList;
     }
 
     public function getClassNames(string $phpFileContent): array
@@ -24,16 +21,15 @@ class CommandClassDetector implements ClassDetectorInterface
             return [];
         }
 
+        $commandClassNames = $this->getCommandClassNames();
         $classnames = [];
 
         foreach ($matches[2] as $commandName) {
-            try {
-                $command = $this->getCliApplication()->find($commandName);
-            } catch (CommandNotFoundException $exception) {
+            if (!isset($commandClassNames[$commandName])) {
                 continue;
             }
 
-            $className = get_class($command);
+            $className = $commandClassNames[$commandName];
             if (str_starts_with($className, 'Symfony\\Component\\Console\\')) {
                 continue;
             }
@@ -44,20 +40,22 @@ class CommandClassDetector implements ClassDetectorInterface
         return $classnames;
     }
 
-    private function getCliApplication(): CliApplication
+    private function getCommandClassNames(): array
     {
-        if ($this->cliApplication instanceof CliApplication) {
-            return $this->cliApplication;
+        if (is_array($this->commandClassNames)) {
+            return $this->commandClassNames;
         }
 
-        // Constructing the CLI application bootstraps a new ObjectManager and sets it as the global instance
-        $objectManager = ObjectManager::getInstance();
-        try {
-            $this->cliApplication = $this->cliApplicationFactory->create();
-        } finally {
-            ObjectManager::setInstance($objectManager);
+        $this->commandClassNames = [];
+        foreach ($this->commandList->getCommands() as $command) {
+            $className = get_class($command);
+            foreach (array_merge([$command->getName()], $command->getAliases()) as $commandName) {
+                if (!empty($commandName)) {
+                    $this->commandClassNames[$commandName] = $className;
+                }
+            }
         }
 
-        return $this->cliApplication;
+        return $this->commandClassNames;
     }
 }

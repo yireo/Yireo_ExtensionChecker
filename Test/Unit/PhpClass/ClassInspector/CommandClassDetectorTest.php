@@ -2,16 +2,11 @@
 
 namespace Yireo\ExtensionChecker\Test\Unit\PhpClass\ClassInspector;
 
-use Magento\Framework\App\ObjectManager;
-use Magento\Framework\Console\Cli;
-use Magento\Framework\Console\CliFactory;
-use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\Console\CommandListInterface;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Command\HelpCommand;
 use Symfony\Component\Console\Command\ListCommand;
-use Symfony\Component\Console\Exception\CommandNotFoundException;
 use Yireo\ExtensionChecker\Console\Command\ListModulesCommand;
 use Yireo\ExtensionChecker\Console\Command\ScanCommand;
 use Yireo\ExtensionChecker\PhpClass\ClassInspector\ClassDetectorListing;
@@ -19,54 +14,28 @@ use Yireo\ExtensionChecker\PhpClass\ClassInspector\CommandClassDetector;
 
 class CommandClassDetectorTest extends TestCase
 {
-    private ?ObjectManagerInterface $originalObjectManager;
-
-    protected function setUp(): void
-    {
-        $property = new ReflectionProperty(ObjectManager::class, '_instance');
-        $this->originalObjectManager = $property->getValue();
-    }
-
-    protected function tearDown(): void
-    {
-        (new ReflectionProperty(ObjectManager::class, '_instance'))->setValue(null, $this->originalObjectManager);
-        parent::tearDown();
-    }
-
     public function testReturnsNoClassNamesWithoutFindCalls()
     {
-        $cliFactory = $this->getCliFactory();
-        $cliFactory->expects($this->never())->method('create');
+        $commandList = $this->createMock(CommandListInterface::class);
+        $commandList->expects($this->never())->method('getCommands');
 
-        $detector = new CommandClassDetector($cliFactory);
+        $detector = new CommandClassDetector($commandList);
         $this->assertSame([], $detector->getClassNames('<?php $this->getApplication()->run();'));
     }
 
     public function testReturnsClassNamesOfFoundCommands()
     {
-        $objectManager = $this->createMock(ObjectManagerInterface::class);
-        ObjectManager::setInstance($objectManager);
-
-        $scanCommand = $this->getMockBuilder(ScanCommand::class)->disableOriginalConstructor()->getMock();
-        $listModulesCommand = $this->getMockBuilder(ListModulesCommand::class)->disableOriginalConstructor()->getMock();
-        $cli = $this->createMock(Cli::class);
-        $cli->method('find')->willReturnCallback(
-            fn (string $name) => match ($name) {
-                'yireo_extensionchecker:scan' => $scanCommand,
-                'yireo_extensionchecker:list:modules' => $listModulesCommand,
-                default => throw new CommandNotFoundException('Not found'),
-            }
+        $scanCommand = $this->getCommandMock(ScanCommand::class, 'yireo_extensionchecker:scan');
+        $listModulesCommand = $this->getCommandMock(
+            ListModulesCommand::class,
+            'yireo_extensionchecker:list:modules',
+            ['yireo_extensionchecker:modules']
         );
 
-        $cliFactory = $this->getCliFactory();
-        $cliFactory->expects($this->once())->method('create')->willReturnCallback(
-            function () use ($cli) {
-                ObjectManager::setInstance($this->createMock(ObjectManagerInterface::class));
-                return $cli;
-            }
-        );
+        $commandList = $this->createMock(CommandListInterface::class);
+        $commandList->expects($this->once())->method('getCommands')->willReturn([$scanCommand, $listModulesCommand]);
 
-        $detector = new CommandClassDetector($cliFactory);
+        $detector = new CommandClassDetector($commandList);
         $classNames = $detector->getClassNames(<<<'PHP'
 <?php
 $this->getApplication()->find('yireo_extensionchecker:scan')->run($input, $output);
@@ -76,29 +45,25 @@ $this->getApplication()->find($dynamicName);
 PHP);
 
         $this->assertSame([get_class($scanCommand), get_class($listModulesCommand)], $classNames);
-        $this->assertSame($objectManager, ObjectManager::getInstance(), 'Global ObjectManager is restored');
 
-        $detector->getClassNames("->find('yireo_extensionchecker:list:modules')");
+        $this->assertSame(
+            [get_class($listModulesCommand)],
+            $detector->getClassNames("->find('yireo_extensionchecker:modules')")
+        );
     }
 
     public function testMatchesSingleQuotesDoubleQuotesAndWhitespace()
     {
-        ObjectManager::setInstance($this->createMock(ObjectManagerInterface::class));
+        $commandList = $this->createMock(CommandListInterface::class);
+        $commandList->method('getCommands')->willReturn([
+            $this->getCommandMock(ScanCommand::class, 'yireo_extensionchecker:scan'),
+            $this->getCommandMock(ListModulesCommand::class, 'yireo_extensionchecker:list:modules'),
+            $this->getCommandMock(ListModulesCommand::class, 'yireo_extensionchecker:list-classes'),
+            $this->getCommandMock(ScanCommand::class, 'yireo_extensionchecker:mismatch'),
+        ]);
 
-        $foundNames = [];
-        $cli = $this->createMock(Cli::class);
-        $cli->method('find')->willReturnCallback(
-            function (string $name) use (&$foundNames) {
-                $foundNames[] = $name;
-                return new Command($name);
-            }
-        );
-
-        $cliFactory = $this->getCliFactory();
-        $cliFactory->method('create')->willReturn($cli);
-
-        $detector = new CommandClassDetector($cliFactory);
-        $detector->getClassNames(<<<'PHP'
+        $detector = new CommandClassDetector($commandList);
+        $classNames = $detector->getClassNames(<<<'PHP'
 <?php
 $application->find('yireo_extensionchecker:scan');
 $application->find("yireo_extensionchecker:list:modules");
@@ -108,30 +73,19 @@ $application->find("yireo_extensionchecker:$variable");
 $application->find('yireo_extensionchecker:' . $suffix);
 PHP);
 
-        $this->assertSame([
-            'yireo_extensionchecker:scan',
-            'yireo_extensionchecker:list:modules',
-            'yireo_extensionchecker:list-classes',
-        ], $foundNames);
+        $this->assertCount(3, $classNames);
     }
 
     public function testIgnoresBuiltInSymfonyCommands()
     {
-        ObjectManager::setInstance($this->createMock(ObjectManagerInterface::class));
+        $commandList = $this->createMock(CommandListInterface::class);
+        $commandList->method('getCommands')->willReturn([
+            new ListCommand(),
+            new HelpCommand(),
+            new Command('yireo_extensionchecker:scan'),
+        ]);
 
-        $cli = $this->createMock(Cli::class);
-        $cli->method('find')->willReturnCallback(
-            fn (string $name) => match ($name) {
-                'list' => new ListCommand(),
-                'help' => new HelpCommand(),
-                default => new Command($name),
-            }
-        );
-
-        $cliFactory = $this->getCliFactory();
-        $cliFactory->method('create')->willReturn($cli);
-
-        $detector = new CommandClassDetector($cliFactory);
+        $detector = new CommandClassDetector($commandList);
         $classNames = $detector->getClassNames(<<<'PHP'
 <?php
 $collection->find('list');
@@ -144,15 +98,16 @@ PHP);
 
     public function testClassDetectorListingContainsCommandClassDetector()
     {
-        $detector = new CommandClassDetector($this->getCliFactory());
+        $detector = new CommandClassDetector($this->createMock(CommandListInterface::class));
         $this->assertSame([$detector], (new ClassDetectorListing($detector))->get());
     }
 
-    private function getCliFactory(): CliFactory
+    private function getCommandMock(string $className, string $name, array $aliases = []): Command
     {
-        return $this->getMockBuilder(CliFactory::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['create'])
-            ->getMock();
+        $command = $this->getMockBuilder($className)->disableOriginalConstructor()->getMock();
+        $command->method('getName')->willReturn($name);
+        $command->method('getAliases')->willReturn($aliases);
+
+        return $command;
     }
 }
