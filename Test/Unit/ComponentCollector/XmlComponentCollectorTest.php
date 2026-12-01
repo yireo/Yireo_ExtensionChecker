@@ -50,6 +50,37 @@ XML);
         $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
     }
 
+    public function testIgnoresCommentedOutDiConfiguration()
+    {
+        $file = $this->createFile('di.xml', <<<XML
+<config>
+    <!--
+    <preference for="Magento\Sales\Api\OrderRepositoryInterface" type="Vendor\Module\Model\OrderRepository"/>
+    <type name="Magento_Wishlist::foo"/>
+    -->
+    <!-- hyva.modal -->
+    <type name="Magento\Catalog\Api\ProductRepositoryInterface"/>
+</config>
+XML);
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Magento\Catalog\Api\ProductRepositoryInterface'], $this->collectedClassNames);
+        $this->assertSame(
+            ['class:Magento\Catalog\Api\ProductRepositoryInterface' => true],
+            $this->getHardRequirementsByName($components)
+        );
+    }
+
+    public function testUnclosedCommentKeepsReferences()
+    {
+        $file = $this->createFile('di.xml', '<config><!-- unclosed <type name="Magento_Catalog::foo"/></config>');
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Magento_Catalog' => true], $this->getHardRequirementsByName($components));
+    }
+
     private function getCollector(): XmlComponentCollector
     {
         return new XmlComponentCollector(

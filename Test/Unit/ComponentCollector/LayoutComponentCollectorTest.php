@@ -128,6 +128,59 @@ XML);
         $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
     }
 
+    public function testIgnoresCommentedOutReferences()
+    {
+        $file = $this->createFile('default.xml', <<<XML
+<page>
+    <!-- <referenceBlock name="foo" template="Magento_Wishlist::sth.phtml"/> -->
+    <!--
+        <update handle="hyva_modal"/>
+    -->
+    <referenceBlock name="bar" template="Magento_Catalog::product/list.phtml"/>
+</page>
+XML);
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Magento_Catalog' => false], $this->getHardRequirementsByName($components));
+    }
+
+    public function testIgnoresRemoveStatementsInsideComments()
+    {
+        $file = $this->createFile('default.xml', <<<XML
+<page>
+    <!-- <remove src="Vendor_Removed::css/module.css"/> -->
+    <head><remove src="Vendor_Other::css/module.css"/></head>
+    <referenceBlock name="foo" template="Magento_Catalog::product/list.phtml"/>
+</page>
+XML);
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Magento_Catalog' => false], $this->getHardRequirementsByName($components));
+    }
+
+    public function testUnclosedCommentKeepsReferences()
+    {
+        $file = $this->createFile(
+            'default.xml',
+            '<page><!-- unclosed <referenceBlock name="foo" template="Magento_Catalog::list.phtml"/></page>'
+        );
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Magento_Catalog' => false], $this->getHardRequirementsByName($components));
+    }
+
+    public function testHyvaLayoutFileNameIsDetectedDespiteComments()
+    {
+        $file = $this->createFile('hyva_default.xml', '<page><!-- Magento_Wishlist::sth --></page>');
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Hyva_Theme' => false], $this->getHardRequirementsByName($components));
+    }
+
     private function getCollector(?array $patterns = null): LayoutComponentCollector
     {
         $arguments = [$this->getComponentFactory(), $this->getComponentCollector(), $this->getFileReadFactory()];
