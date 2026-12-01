@@ -27,6 +27,11 @@ class AbstractComponentCollector
         return preg_replace('/<!--.*?-->/s', '', $contents) ?? $contents;
     }
 
+    protected function stripHtmlComments(string $contents): string
+    {
+        return preg_replace('/<!--(?!\s*\/?ko\b).*?-->/s', '', $contents) ?? $contents;
+    }
+
     /**
      * @param string $content
      * @param bool $hardRequirement

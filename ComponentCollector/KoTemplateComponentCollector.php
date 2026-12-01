@@ -28,7 +28,7 @@ class KoTemplateComponentCollector extends AbstractComponentCollector
      */
     public function getComponentsFromFile(string $file): array
     {
-        $contents = $this->fileReadFactory->create($file, 'file')->readAll();
+        $contents = $this->stripHtmlComments($this->fileReadFactory->create($file, 'file')->readAll());
         return $this->findComponentsByRequireJsModuleId($contents, true);
     }
 }
