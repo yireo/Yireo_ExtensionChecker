@@ -41,7 +41,8 @@ class LayoutComponentCollector extends AbstractComponentCollector
     public function getComponentsFromFile(string $file): array
     {
         $fileRead = $this->fileReadFactory->create($file, 'file');
-        $contents = (string)preg_replace('#<remove\b[^>]*>#i', '', $fileRead->readAll());
+        $contents = $this->stripXmlComments($fileRead->readAll());
+        $contents = (string)preg_replace('#<remove\b[^>]*>#i', '', $contents);
         $components = $this->findComponentsByModuleName($contents);
         $components = array_merge($components, $this->findComponentsByPattern($contents, $this->patterns));
         $components = array_merge(
