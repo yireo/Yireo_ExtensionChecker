@@ -79,6 +79,13 @@ class ComponentFactoryTest extends TestCase
         $this->assertTrue($component->isHardRequirement());
     }
 
+    public function testMagentoFrameworkModuleDoesNotThrow()
+    {
+        $component = $this->getComponentFactory()->createByModuleName('Magento_Framework');
+        $this->assertSame('Magento_Framework', $component->getComponentName());
+        $this->assertSame('', $component->getPackageName());
+    }
+
     public function testModuleWithoutComposerNameGetsEmptyPackageName()
     {
         $component = $this->getComponentFactory()->createByModuleName('Foo_NoName');
