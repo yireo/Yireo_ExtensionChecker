@@ -25,6 +25,7 @@
     },
     "require-dev": {
         "guzzlehttp/psr7": "^2.0",
+        "loki/magento2-functional-tests": "@dev",
         "phpunit/phpunit": "^9.5|^10.0",
         "yireo/magento2-integration-test-helper": "~0.0"
     },
