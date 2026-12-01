@@ -32,4 +32,59 @@ EOF;
         $this->assertContains('Foo3\Bar', $importedClassnames);
         $this->assertContains('Foo4\Bar', $importedClassnames);
     }
+
+    public function testGetClassnamesFromStaticReferences()
+    {
+        $readFactory = $this->getMockBuilder(ReadFactory::class)->disableOriginalConstructor()->getMock();
+        $tokenizer = new Tokenizer($readFactory);
+
+        $source = <<<EOF
+<?php
+namespace Mainwebsite\AsyncTasks\Model;
+
+use Mainwebsite\Configuration\Model\GeneralConfig;
+use Vendor\Constants\Model\ClassReference;
+use Vendor\Statics\Model\StaticHelper as Helper;
+
+class Example
+{
+    public function execute(): array
+    {
+        return [
+            GeneralConfig::SECOND_SLACK_URL,
+            ClassReference::class,
+            Helper::doSomething(),
+            \Vendor\Inline\Model\InlineConfig::VALUE,
+        ];
+    }
+}
+EOF;
+
+        $classNames = $tokenizer->getImportedClassnamesFromSource($source);
+        $this->assertContains('Mainwebsite\Configuration\Model\GeneralConfig', $classNames);
+        $this->assertContains('Vendor\Constants\Model\ClassReference', $classNames);
+        $this->assertContains('Vendor\Statics\Model\StaticHelper', $classNames);
+        $this->assertContains('Vendor\Inline\Model\InlineConfig', $classNames);
+    }
+
+    public function testGetClassnamesFromConstantInClassBody()
+    {
+        $readFactory = $this->getMockBuilder(ReadFactory::class)->disableOriginalConstructor()->getMock();
+        $tokenizer = new Tokenizer($readFactory);
+
+        $source = <<<EOF
+<?php
+namespace Foo\Module\Model;
+
+use Bar\Module\Model\Config;
+
+class Example
+{
+    public const URL = Config::URL;
+    private string \$url = Config::OTHER_URL;
+}
+EOF;
+
+        $this->assertContains('Bar\Module\Model\Config', $tokenizer->getImportedClassnamesFromSource($source));
+    }
 }
