@@ -66,6 +66,15 @@ JavaScript files under `view/` and KnockoutJS templates under `view/*/web/templa
 
 If a JavaScript dependency is reported that you consider optional, add it to the `ignore` list of the `.yireo-extension-checker.json` file (see below).
 
+## Hyvä Themes
+Usage of the Hyvä Themes module `Hyva_Theme` is detected as well:
+
+- PHTML templates that call the `hyva` JavaScript API (like `hyva.modal()` or `hyva.formValidation()`) or that use `$viewModels->require` or `$hyvaCsp` count as soft requirements, because Hyvä templates are often shipped next to Luma templates.
+- Layout XML files that refer to a `hyva_*` layout handle (like `<update handle="hyva_modal"/>`) or that are named `hyva_*.xml` count as soft requirements.
+- PHP classes in the `Hyva\Theme\` namespace count as hard requirements, even when Hyvä is not installed in the environment running the checker.
+
+The template and layout patterns can be changed through the `patterns` (and `fileNamePatterns`) constructor arguments of the classes `Yireo\ExtensionChecker\ComponentCollector\TemplateComponentCollector` and `Yireo\ExtensionChecker\ComponentCollector\LayoutComponentCollector` in a `di.xml` file. The namespace mapping is available through the argument `namespaceModules` of `Yireo\ExtensionChecker\PhpClass\ComponentCollector`.
+
 ## @todo: Hard-coded Proxies
 A Proxy is a DI trick which should be configured in the `di.xml` file of a module and not be hard-coded in PHP. The extension could report this.
 

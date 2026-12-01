@@ -16,15 +16,22 @@ class LayoutComponentCollector extends AbstractComponentCollector
      */
     private array $patterns;
 
+    /**
+     * @var string[]
+     */
+    private array $fileNamePatterns;
+
     public function __construct(
         ComponentFactory $componentFactory,
         ComponentCollector $componentCollector,
         FileReadFactory $fileReadFactory,
-        array $patterns = ['hyva_modal' => 'Hyva_Theme']
+        array $patterns = ['/\\bhandle=["\']hyva_[A-Za-z0-9_]+["\']/' => 'Hyva_Theme'],
+        array $fileNamePatterns = ['/^hyva_[A-Za-z0-9_]+\\.xml$/' => 'Hyva_Theme']
     ) {
         parent::__construct($componentFactory, $componentCollector);
         $this->fileReadFactory = $fileReadFactory;
         $this->patterns = $patterns;
+        $this->fileNamePatterns = $fileNamePatterns;
     }
 
     /**
@@ -37,6 +44,10 @@ class LayoutComponentCollector extends AbstractComponentCollector
         $contents = (string)preg_replace('#<remove\b[^>]*>#i', '', $fileRead->readAll());
         $components = $this->findComponentsByModuleName($contents);
         $components = array_merge($components, $this->findComponentsByPattern($contents, $this->patterns));
+        $components = array_merge(
+            $components,
+            $this->findComponentsByPattern(basename($file), $this->fileNamePatterns)
+        );
         return $components;
     }
 }

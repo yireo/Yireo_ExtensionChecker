@@ -2,6 +2,7 @@
 
 namespace Yireo\ExtensionChecker\Test\Unit\ComponentCollector;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Yireo\ExtensionChecker\ComponentCollector\LayoutComponentCollector;
 
 class LayoutComponentCollectorTest extends ComponentCollectorTestCase
@@ -24,13 +25,62 @@ XML);
         $this->assertSame([], $this->collectedClassNames, 'Layout files are not scanned for class names');
     }
 
-    public function testFindsDefaultHyvaModalPattern()
+    /**
+     * @dataProvider getHyvaLayoutSnippets
+     */
+    #[DataProvider('getHyvaLayoutSnippets')]
+    public function testFindsHyvaHandlesAsSoftRequirements(string $contents)
     {
-        $file = $this->createFile('default.xml', '<page><update handle="hyva_modal"/></page>');
+        $file = $this->createFile('default.xml', $contents);
 
         $components = $this->getCollector()->getComponentsFromFile($file);
 
         $this->assertSame(['Hyva_Theme' => false], $this->getHardRequirementsByName($components));
+    }
+
+    public static function getHyvaLayoutSnippets(): array
+    {
+        return [
+            'issue 31 snippet' => ['<page><update handle="hyva_modal"/></page>'],
+            'form validation' => ['<page><update handle="hyva_form_validation"/></page>'],
+            'single quotes' => ["<page><update handle='hyva_default'/></page>"],
+            'multiple handles' => ['<page><update handle="hyva_modal"/><update handle="hyva_form_validation"/></page>'],
+        ];
+    }
+
+    /**
+     * @dataProvider getNonHyvaLayoutSnippets
+     */
+    #[DataProvider('getNonHyvaLayoutSnippets')]
+    public function testIgnoresNonHyvaHandles(string $contents)
+    {
+        $file = $this->createFile('default.xml', $contents);
+        $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
+    }
+
+    public static function getNonHyvaLayoutSnippets(): array
+    {
+        return [
+            'regular handle' => ['<page><update handle="customer_account"/></page>'],
+            'prefixed handle' => ['<page><update handle="nothyva_modal"/></page>'],
+            'block name' => ['<page><referenceBlock name="hyva_modal"/></page>'],
+            'removed hyva handle' => ['<page><remove handle="hyva_modal"/></page>'],
+        ];
+    }
+
+    public function testFindsHyvaLayoutFileName()
+    {
+        $file = $this->createFile('hyva_catalog_product_view.xml', '<page><body/></page>');
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Hyva_Theme' => false], $this->getHardRequirementsByName($components));
+    }
+
+    public function testIgnoresNonHyvaLayoutFileName()
+    {
+        $file = $this->createFile('catalog_product_view_hyva_.xml', '<page><body/></page>');
+        $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
     }
 
     public function testCustomPatterns()

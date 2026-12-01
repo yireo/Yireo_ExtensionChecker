@@ -2,6 +2,7 @@
 
 namespace Yireo\ExtensionChecker\Test\Unit\ComponentCollector;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Yireo\ExtensionChecker\ComponentCollector\TemplateComponentCollector;
 
 class TemplateComponentCollectorTest extends ComponentCollectorTestCase
@@ -32,19 +33,58 @@ PHTML);
         $this->assertNotContains('Escaper', $this->collectedClassNames);
     }
 
-    public function testFindsHyvaPatterns()
+    /**
+     * @dataProvider getHyvaTemplateSnippets
+     */
+    #[DataProvider('getHyvaTemplateSnippets')]
+    public function testFindsHyvaPatternsAsSoftRequirements(string $contents)
     {
-        $modalFile = $this->createFile('modal.phtml', '<div x-data="hyva.modal()"></div>');
-        $viewModelFile = $this->createFile('viewmodel.phtml', '<?php $heroicons = $viewModels->require(Foo::class);');
+        $file = $this->createFile('hyva.phtml', $contents);
 
-        $this->assertSame(
-            ['Hyva_Theme' => true],
-            $this->getHardRequirementsByName($this->getCollector()->getComponentsFromFile($modalFile))
-        );
-        $this->assertSame(
-            ['Hyva_Theme' => true],
-            $this->getHardRequirementsByName($this->getCollector()->getComponentsFromFile($viewModelFile))
-        );
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Hyva_Theme' => false], $this->getHardRequirementsByName($components));
+    }
+
+    public static function getHyvaTemplateSnippets(): array
+    {
+        return [
+            'issue 31 snippet' => ['<div x-data="{...hyva.modal(), foo: true}"></div>'],
+            'window prefix' => ['<script>window.hyva.formValidation(form);</script>'],
+            'whitespace before call' => ['<script>hyva.getFormKey ()</script>'],
+            'view model registry' => ['<?php $heroicons = $viewModels->require(Foo::class);'],
+            'CSP helper' => ['<?php $hyvaCsp->registerInlineScript() ?>'],
+            'multiple patterns' => ['<?php $hyvaCsp->registerInlineScript() ?><div x-data="hyva.modal()"></div>'],
+        ];
+    }
+
+    /**
+     * @dataProvider getNonHyvaTemplateSnippets
+     */
+    #[DataProvider('getNonHyvaTemplateSnippets')]
+    public function testIgnoresTextThatOnlyLooksLikeHyva(string $contents)
+    {
+        $file = $this->createFile('foo.phtml', $contents);
+        $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
+    }
+
+    public static function getNonHyvaTemplateSnippets(): array
+    {
+        return [
+            'documentation URL' => ['<!-- See https://docs.hyva.io/hyva-themes/ for details -->'],
+            'property access' => ['<script>if (window.hyva.str) {}</script>'],
+            'other prefix' => ['<script>nothyva.modal()</script>'],
+            'uppercase method' => ['<script>hyva.Modal()</script>'],
+        ];
+    }
+
+    public function testCustomPatterns()
+    {
+        $file = $this->createFile('foo.phtml', '<div x-data="loki.component()"></div>');
+
+        $components = $this->getCollector(['/\bloki\.component\(/' => 'Loki_Components'])->getComponentsFromFile($file);
+
+        $this->assertSame(['Loki_Components' => false], $this->getHardRequirementsByName($components));
     }
 
     public function testFileWithoutMatches()
@@ -53,12 +93,13 @@ PHTML);
         $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
     }
 
-    private function getCollector(): TemplateComponentCollector
+    private function getCollector(?array $patterns = null): TemplateComponentCollector
     {
-        return new TemplateComponentCollector(
-            $this->getFileReadFactory(),
-            $this->getComponentCollector(),
-            $this->getComponentFactory()
-        );
+        $arguments = [$this->getFileReadFactory(), $this->getComponentCollector(), $this->getComponentFactory()];
+        if ($patterns !== null) {
+            $arguments[] = $patterns;
+        }
+
+        return new TemplateComponentCollector(...$arguments);
     }
 }

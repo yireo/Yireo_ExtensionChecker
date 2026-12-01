@@ -13,12 +13,23 @@ class TemplateComponentCollector extends AbstractComponentCollector
 {
     private FileReadFactory $fileReadFactory;
 
+    /**
+     * @var string[]
+     */
+    private array $patterns;
+
     public function __construct(
         FileReadFactory $fileReadFactory,
         ComponentCollector $componentCollector,
-        ComponentFactory $componentFactory
+        ComponentFactory $componentFactory,
+        array $patterns = [
+            '/\\bhyva\\.[a-z][A-Za-z]*\\s*\\(/' => 'Hyva_Theme',
+            '$viewModels->require' => 'Hyva_Theme',
+            '$hyvaCsp' => 'Hyva_Theme',
+        ]
     ) {
         $this->fileReadFactory = $fileReadFactory;
+        $this->patterns = $patterns;
         parent::__construct($componentFactory, $componentCollector);
     }
 
@@ -34,11 +45,7 @@ class TemplateComponentCollector extends AbstractComponentCollector
         $contents = $fileRead->readAll();
         $components = $this->findComponentsByModuleName($contents, true);
         $components = array_merge($components, $this->findComponentsByClassName($contents, true));
-        $patterns = [
-            'hyva.modal' => 'Hyva_Theme',
-            '$viewModels->require' => 'Hyva_Theme',
-        ];
-        $components = array_merge($components, $this->findComponentsByPattern($contents, $patterns, true));
+        $components = array_merge($components, $this->findComponentsByPattern($contents, $this->patterns));
         return $components;
     }
 }

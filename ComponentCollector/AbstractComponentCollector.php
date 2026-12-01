@@ -96,11 +96,22 @@ class AbstractComponentCollector
     {
         $components = [];
         foreach ($patterns as $search => $moduleName) {
-            if (strstr($contents, $search)) {
-                $components[] = $this->componentFactory->createByModuleName($moduleName, $hardRequirement);
+            if (isset($components[$moduleName]) || !$this->matchesPattern($contents, (string)$search)) {
+                continue;
             }
+
+            $components[$moduleName] = $this->componentFactory->createByModuleName($moduleName, $hardRequirement);
         }
 
-        return $components;
+        return array_values($components);
+    }
+
+    private function matchesPattern(string $contents, string $search): bool
+    {
+        if (str_starts_with($search, '/')) {
+            return preg_match($search, $contents) === 1;
+        }
+
+        return str_contains($contents, $search);
     }
 }
