@@ -81,6 +81,17 @@ JS);
         $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
     }
 
+    public function testIgnoresAliasesInComments()
+    {
+        $file = $this->createFile('foo.js', <<<'JS'
+/* define(['uiComponent'], function () {}); */
+// require(['uiRegistry']);
+define(['jquery'], function ($) {});
+JS);
+
+        $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
+    }
+
     private function getCollector(): JsComponentCollector
     {
         return new JsComponentCollector(
