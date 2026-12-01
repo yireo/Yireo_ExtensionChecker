@@ -44,8 +44,70 @@ class FileCollectorTest extends TestCase
         $this->assertSame([], $this->getFileCollector('.phtml', 'view')->getFilesFromModuleFolder($folder));
     }
 
-    private function getFileCollector(string $fileSuffix = '', string $fileFolder = ''): FileCollector
+    public function testFiltersByNamePatternsAndSkipsExcludedFoldersAndLargeFiles()
     {
+        $folder = $this->createTemporaryFolder([
+            'view/frontend/requirejs-config.js' => 'var config = {};',
+            'view/frontend/web/js/foo.js' => 'define([]);',
+            'view/frontend/web/js/foo.min.js' => 'define([]);',
+            'view/frontend/web/js/large.js' => str_repeat('a', 2048),
+            'view/frontend/web/css/foo.css' => '',
+            'view/frontend/tailwind/node_modules/foo/index.js' => '',
+            'view/frontend/web/bower_components/foo/index.js' => '',
+        ]);
+
+        $files = $this->getFileCollector('', 'view', ['*.js'], ['*.min.js'], ['node_modules', 'bower_components'], 1024)
+            ->getFilesFromModuleFolder($folder);
+        sort($files);
+
+        $this->assertSame([
+            realpath($folder . '/view/frontend/requirejs-config.js'),
+            realpath($folder . '/view/frontend/web/js/foo.js'),
+        ], $files);
+    }
+
+    public function testExcludesNodeModulesByDefault()
+    {
+        $folder = $this->createTemporaryFolder([
+            'view/frontend/templates/foo.phtml' => '',
+            'view/frontend/tailwind/node_modules/foo/bar.phtml' => '',
+        ]);
+
+        $files = $this->getFileCollector('.phtml', 'view')->getFilesFromModuleFolder($folder);
+
+        $this->assertSame([realpath($folder . '/view/frontend/templates/foo.phtml')], $files);
+    }
+
+    public function testSkipsFilesOutsideOfSearchFolderOnlyWhenConfigured()
+    {
+        $outsideFolder = $this->createTemporaryFolder(['secret.js' => 'define([]);']);
+        $folder = $this->createTemporaryFolder(['view/frontend/web/js/foo.js' => '']);
+        symlink($outsideFolder . '/secret.js', $folder . '/view/frontend/web/js/link.js');
+
+        $restricted = $this->getFileCollector('.js', 'view', [], [], [], 0, true)->getFilesFromModuleFolder($folder);
+        $this->assertSame([realpath($folder . '/view/frontend/web/js/foo.js')], $restricted);
+
+        $unrestricted = $this->getFileCollector('.js', 'view')->getFilesFromModuleFolder($folder);
+        $this->assertContains(realpath($outsideFolder . '/secret.js'), $unrestricted);
+    }
+
+    private function getFileCollector(
+        string $fileSuffix = '',
+        string $fileFolder = '',
+        ?array $fileNamePatterns = null,
+        ?array $excludedFileNamePatterns = null,
+        ?array $excludedFolders = null,
+        ?int $maxFileSize = null,
+        ?bool $skipExternalFiles = null
+    ): FileCollector {
+        $arguments = array_filter([
+            'fileNamePatterns' => $fileNamePatterns,
+            'excludedFileNamePatterns' => $excludedFileNamePatterns,
+            'excludedFolders' => $excludedFolders,
+            'maxFileSize' => $maxFileSize,
+            'skipExternalFiles' => $skipExternalFiles,
+        ], fn ($value) => $value !== null);
+
         $finderFactory = $this->getMockBuilder(FinderFactory::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['create'])
@@ -56,7 +118,8 @@ class FileCollectorTest extends TestCase
             $finderFactory,
             new DirectoryReadFactory(new DriverPool()),
             $fileSuffix,
-            $fileFolder
+            $fileFolder,
+            ...$arguments
         );
     }
 }
