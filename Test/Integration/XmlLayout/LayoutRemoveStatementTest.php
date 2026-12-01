@@ -56,8 +56,12 @@ XML);
         $messages = array_map(fn (Message $message) => $message->getMessage(), $messageBucket->getMessages());
         $messageBucket->clean();
 
-        $this->assertContains('Module "Magento_Catalog" has no module.xml entry', $messages);
         $this->assertNotContains('Module "Vendor_Removed" has no module.xml entry', $messages);
+        $this->assertNotContains(
+            'Module "Magento_Catalog" has no module.xml entry',
+            $messages,
+            'Template references in layout XML are soft requirements'
+        );
     }
 
     protected function tearDown(): void

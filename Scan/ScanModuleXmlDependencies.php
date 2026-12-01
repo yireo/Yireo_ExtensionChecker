@@ -49,6 +49,10 @@ class ScanModuleXmlDependencies
                 continue;
             }
 
+            if ($component->isSoftRequirement()) {
+                continue;
+            }
+
             if ($this->checkerConfiguration->isComponentIgnored($moduleName, $component)) {
                 continue;
             }

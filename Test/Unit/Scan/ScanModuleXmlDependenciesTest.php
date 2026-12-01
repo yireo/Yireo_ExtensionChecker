@@ -61,6 +61,24 @@ class ScanModuleXmlDependenciesTest extends TestCase
         $this->assertSame([], $this->messageBucket->getMessages());
     }
 
+    public function testSkipsSoftRequirements()
+    {
+        $component = new Component('Hyva_Theme', ComponentRegistrar::MODULE, 'hyva-themes/magento2-theme-module');
+
+        $this->getScan([])->scan('Foo_Bar', [$component]);
+
+        $this->assertSame([], $this->messageBucket->getMessages());
+    }
+
+    public function testSoftRequirementKeepsExistingModuleXmlEntry()
+    {
+        $component = new Component('Hyva_Theme', ComponentRegistrar::MODULE, 'hyva-themes/magento2-theme-module');
+
+        $this->getScan([new Component('Hyva_Theme')])->scan('Foo_Bar', [$component]);
+
+        $this->assertSame([], $this->messageBucket->getMessages());
+    }
+
     public function testReportsNeedlessModuleXmlEntry()
     {
         $this->getScan([$this->module('Magento_Catalog')])->scan('Foo_Bar', []);

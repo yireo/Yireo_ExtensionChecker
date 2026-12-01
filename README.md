@@ -55,6 +55,8 @@ Class dependencies (injected via the constructor) are inspected to see if they a
 ## Undeclared dependencies
 Class dependencies (injected via the constructor) are traced back to their corresponding module (or the framework or something else), which should be reflected upon in the `composer.json` file and the `module.xml` file. Of each composer dependencies, the current version is also reported.
 
+Soft requirements (like modules only referred to in layout XML, `requirejs-config.js` or Hyvä templates) are not reported as missing in `composer.json` or `module.xml`, because these are only used if the targeted module is present. If a soft requirement is listed in `module.xml` anyway, it is not reported as needless either.
+
 Also, by tokenizing the PHP source, it is detected whether the `composer.json` file should reflect a specific PHP extension (for example, `ext-json`) when an extension-specific PHP function is used (for example, `json_encode`).
 
 ## JavaScript and KnockoutJS templates
