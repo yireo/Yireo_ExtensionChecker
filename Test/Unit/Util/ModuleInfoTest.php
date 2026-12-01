@@ -68,6 +68,53 @@ class ModuleInfoTest extends TestCase
         $this->getModuleInfo($moduleList, [])->getModuleInfo('Foo_Unknown');
     }
 
+    public function testGetModuleNameByFilePrefersLongestModulePath()
+    {
+        $folder = $this->createTemporaryFolder([
+            'Model/Outer.php' => '<?php',
+            'nested/Model/Inner.php' => '<?php',
+        ]);
+
+        $moduleInfo = $this->getModuleInfo($this->createMock(ModuleList::class), [
+            'Foo_Nested' => $folder . '/nested',
+            'Foo_Outer' => $folder,
+        ]);
+
+        $this->assertSame('Foo_Outer', $moduleInfo->getModuleNameByFile($folder . '/Model/Outer.php'));
+        $this->assertSame('Foo_Nested', $moduleInfo->getModuleNameByFile($folder . '/nested/Model/Inner.php'));
+    }
+
+    public function testGetModuleNameByFileReturnsNullWithoutMatch()
+    {
+        $folder = $this->createTemporaryFolder(['Model/Foo.php' => '<?php']);
+        $moduleInfo = $this->getModuleInfo($this->createMock(ModuleList::class), [
+            'Foo_Bar' => $folder . '/Foo',
+        ]);
+
+        $this->assertNull($moduleInfo->getModuleNameByFile($folder . '/Model/Foo.php'));
+        $this->assertNull($moduleInfo->getModuleNameByFile($folder . '/FooBar/Model/Foo.php'));
+    }
+
+    public function testGetModuleNameByFileResolvesSymlinkedModulePath()
+    {
+        $folder = $this->createTemporaryFolder(['src/Configuration/Model/GeneralConfig.php' => '<?php']);
+        $link = $folder . '-link';
+        if (!@symlink($folder . '/src/Configuration', $link)) {
+            $this->markTestSkipped('Unable to create symlink');
+        }
+
+        try {
+            $moduleInfo = $this->getModuleInfo($this->createMock(ModuleList::class), [
+                'Mainwebsite_Configuration' => $link,
+            ]);
+
+            $file = $folder . '/src/Configuration/Model/GeneralConfig.php';
+            $this->assertSame('Mainwebsite_Configuration', $moduleInfo->getModuleNameByFile($file));
+        } finally {
+            unlink($link);
+        }
+    }
+
     private function getModuleInfo(ModuleList $moduleList, array $modulePaths): ModuleInfo
     {
         $componentRegistrar = $this->createMock(ComponentRegistrar::class);
