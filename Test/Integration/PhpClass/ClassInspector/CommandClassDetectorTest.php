@@ -26,6 +26,21 @@ PHP);
         $this->assertTrue(is_a($classNames[0], ScanCommand::class, true), $classNames[0]);
     }
 
+    public function testResolvesDoubleQuotedNamesAndIgnoresBuiltInCommands()
+    {
+        $detector = ObjectManager::getInstance()->create(CommandClassDetector::class);
+
+        $classNames = $detector->getClassNames(<<<'PHP'
+<?php
+$this->getApplication()->find("yireo_extensionchecker:scan");
+$this->getApplication()->find('list');
+$this->getApplication()->find('help');
+PHP);
+
+        $this->assertCount(1, $classNames);
+        $this->assertTrue(is_a($classNames[0], ScanCommand::class, true), $classNames[0]);
+    }
+
     public function testListingUsesProxy()
     {
         $detectors = ObjectManager::getInstance()->get(ClassDetectorListing::class)->get();
