@@ -21,6 +21,11 @@ class ModuleInfo
     private OtherModuleInfo $otherModuleInfo;
 
     /**
+     * @var array<string, string>|null
+     */
+    private ?array $normalizedModulePaths = null;
+
+    /**
      * Module constructor.
      * @param ModuleList $moduleList
      * @param ComponentRegistrar $componentRegistrar
@@ -57,6 +62,41 @@ class ModuleInfo
         }
 
         return true;
+    }
+
+    public function getModuleNameByFile(string $file): ?string
+    {
+        $file = realpath($file) ?: $file;
+        $foundModuleName = null;
+        $foundPathLength = 0;
+
+        foreach ($this->getNormalizedModulePaths() as $moduleName => $modulePath) {
+            $pathLength = strlen($modulePath);
+            if ($pathLength > $foundPathLength && str_starts_with($file, $modulePath)) {
+                $foundModuleName = $moduleName;
+                $foundPathLength = $pathLength;
+            }
+        }
+
+        return $foundModuleName;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function getNormalizedModulePaths(): array
+    {
+        if ($this->normalizedModulePaths !== null) {
+            return $this->normalizedModulePaths;
+        }
+
+        $this->normalizedModulePaths = [];
+        foreach ($this->componentRegistrar->getPaths(ComponentRegistrar::MODULE) as $moduleName => $modulePath) {
+            $modulePath = realpath($modulePath) ?: $modulePath;
+            $this->normalizedModulePaths[$moduleName] = rtrim($modulePath, '/') . '/';
+        }
+
+        return $this->normalizedModulePaths;
     }
 
     /**

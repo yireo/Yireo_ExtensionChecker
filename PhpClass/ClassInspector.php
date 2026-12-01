@@ -246,6 +246,12 @@ class ClassInspector
             return $this->componentFactory->createByLibraryName($package, null, true);
         }
 
+        $filename = (string)(new ReflectionClass($this->className))->getFileName();
+        $moduleName = $filename !== '' ? $this->moduleInfo->getModuleNameByFile($filename) : null;
+        if ($moduleName !== null) {
+            return $this->componentFactory->createByModuleName($moduleName, true);
+        }
+
         throw new ComponentNotFoundException('No component found for class "' . $this->className . '"');
     }
 
