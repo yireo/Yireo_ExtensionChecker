@@ -20,13 +20,13 @@ class CommandClassDetector implements ClassDetectorInterface
 
     public function getClassNames(string $phpFileContent): array
     {
-        if (!preg_match_all("/->find\('([a-zA-Z0-9\_\-\:]+)'\)/", $phpFileContent, $matches)) {
+        if (!preg_match_all('/->find\(\s*([\'"])([a-zA-Z0-9_\-:]+)\1\s*\)/', $phpFileContent, $matches)) {
             return [];
         }
 
         $classnames = [];
 
-        foreach ($matches[1] as $commandName) {
+        foreach ($matches[2] as $commandName) {
             try {
                 $command = $this->getCliApplication()->find($commandName);
             } catch (CommandNotFoundException $exception) {

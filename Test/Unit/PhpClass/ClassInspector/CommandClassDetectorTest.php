@@ -77,6 +77,40 @@ PHP);
         $detector->getClassNames("->find('yireo_extensionchecker:list:modules')");
     }
 
+    public function testMatchesSingleQuotesDoubleQuotesAndWhitespace()
+    {
+        ObjectManager::setInstance($this->createMock(ObjectManagerInterface::class));
+
+        $foundNames = [];
+        $cli = $this->createMock(Cli::class);
+        $cli->method('find')->willReturnCallback(
+            function (string $name) use (&$foundNames) {
+                $foundNames[] = $name;
+                return new Command($name);
+            }
+        );
+
+        $cliFactory = $this->getCliFactory();
+        $cliFactory->method('create')->willReturn($cli);
+
+        $detector = new CommandClassDetector($cliFactory);
+        $detector->getClassNames(<<<'PHP'
+<?php
+$application->find('yireo_extensionchecker:scan');
+$application->find("yireo_extensionchecker:list:modules");
+$application->find( 'yireo_extensionchecker:list-classes' );
+$application->find('yireo_extensionchecker:mismatch");
+$application->find("yireo_extensionchecker:$variable");
+$application->find('yireo_extensionchecker:' . $suffix);
+PHP);
+
+        $this->assertSame([
+            'yireo_extensionchecker:scan',
+            'yireo_extensionchecker:list:modules',
+            'yireo_extensionchecker:list-classes',
+        ], $foundNames);
+    }
+
     public function testClassDetectorListingContainsCommandClassDetector()
     {
         $detector = new CommandClassDetector($this->getCliFactory());
