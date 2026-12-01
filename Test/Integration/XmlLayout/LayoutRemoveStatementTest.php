@@ -5,6 +5,8 @@ namespace Yireo\ExtensionChecker\Test\Integration\XmlLayout;
 use Magento\Framework\App\ObjectManager;
 use PHPUnit\Framework\TestCase;
 use Yireo\ExtensionChecker\Component\Component;
+use Yireo\ExtensionChecker\Component\ComponentFactory;
+use Yireo\ExtensionChecker\ComponentCollector\LayoutComponentCollector;
 use Yireo\ExtensionChecker\ComponentDetector\LayoutComponentDetector;
 use Yireo\ExtensionChecker\ComponentDetector\ModuleXmlComponentDetector;
 use Yireo\ExtensionChecker\Message\Message;
@@ -35,7 +37,13 @@ XML);
         $moduleInfo->method('getModuleFolder')->willReturn($this->folder);
 
         $objectManager = ObjectManager::getInstance();
-        $detector = $objectManager->create(LayoutComponentDetector::class, ['moduleInfo' => $moduleInfo]);
+        $componentCollector = $objectManager->create(LayoutComponentCollector::class, [
+            'componentFactory' => $objectManager->create(ComponentFactory::class),
+        ]);
+        $detector = $objectManager->create(LayoutComponentDetector::class, [
+            'moduleInfo' => $moduleInfo,
+            'componentCollector' => $componentCollector,
+        ]);
         $components = $detector->getComponentsByModuleName('Vendor_Example');
 
         $componentNames = array_map(fn (Component $component) => $component->getComponentName(), $components);
