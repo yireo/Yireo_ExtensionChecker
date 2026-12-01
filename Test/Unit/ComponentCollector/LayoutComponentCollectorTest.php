@@ -48,6 +48,36 @@ XML);
         $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
     }
 
+    public function testIgnoresRemoveStatements()
+    {
+        $file = $this->createFile('default.xml', '<page><head><remove src="Vendor_Module::css/module.css"/></head></page>');
+
+        $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
+    }
+
+    public function testRemoveStatementDoesNotHideOtherReferences()
+    {
+        $file = $this->createFile('default.xml', <<<XML
+<page>
+    <head>
+        <remove src="Vendor_Removed::css/module.css" />
+    </head>
+    <referenceBlock name="foo" template="Magento_Catalog::product/list.phtml"/>
+</page>
+XML);
+
+        $components = $this->getCollector()->getComponentsFromFile($file);
+
+        $this->assertSame(['Magento_Catalog' => false], $this->getHardRequirementsByName($components));
+    }
+
+    public function testRemoveStatementDoesNotTriggerPatterns()
+    {
+        $file = $this->createFile('default.xml', '<page><head><remove src="Foo_Bar::css/hyva_modal.css"/></head></page>');
+
+        $this->assertSame([], $this->getCollector()->getComponentsFromFile($file));
+    }
+
     private function getCollector(?array $patterns = null): LayoutComponentCollector
     {
         $arguments = [$this->getComponentFactory(), $this->getComponentCollector(), $this->getFileReadFactory()];
