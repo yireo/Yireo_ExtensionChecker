@@ -6,6 +6,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 01 December 2026
+### Added
+- Detect module dependencies in JavaScript files and KnockoutJS templates: RequireJS module IDs in `define()`, `require()` and templates count as hard requirements, modules in `requirejs-config.js` as soft requirements, and `ui*` aliases map to `Magento_Ui` (#6)
+
+### Changed
+- Skip `node_modules` and `bower_components` folders when collecting files, which speeds up scans
+
+### Fixed
+- `<remove src="..."/>` instructions in layout XML files no longer count as a module dependency (#34)
+- `::class` constants are no longer mistaken for class declarations, and PHP files without a class (like `appserver.php`) are skipped instead of reported as `NoClassNameException`
+- File exclusions (`/_files/`, `/Test/Mftf/`, `/Test/Fixture/`) are applied relative to the module folder, so modules located inside a `_files` folder are scanned again
+- Integration test classes that can not be autoloaded are reported as debug messages instead of failing the scan
+- PHP templates in view folders (like `*.html.php`) are no longer reported as "Class is empty"
+- Needless composer and deprecated messages mention the module name
+- A `composer.json` without a package name or a license no longer aborts the scan; a missing license is reported instead
+- `list-dependencies`, `list-classes` and `create-plantuml-diagram` support `--path`, and `scan` checks all comma-separated paths instead of only the first
+- A module detected as soft dependency first and as hard dependency later is treated as hard requirement, and cached components no longer leak between factory instances
+- Exceptions are no longer hidden as debug messages in the scan output when not running verbose
+- Needless `module.xml` entries listed after a whitelisted module (like `Magento_Store`) are reported again, and ignored entries are no longer reported
+- File suffixes are escaped in the file collector pattern
+
 ## [2.7.0] - 26 November 2026
 ### Added
 - Suggest Magento core packages instead of their Mage-OS equivalents, and treat `magento/` and `mage-os/` dependencies as equal when scanning
