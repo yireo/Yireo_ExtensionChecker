@@ -9,7 +9,10 @@ use Magento\Framework\ObjectManagerInterface;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Command\HelpCommand;
+use Symfony\Component\Console\Command\ListCommand;
 use Symfony\Component\Console\Exception\CommandNotFoundException;
+use Yireo\ExtensionChecker\Console\Command\ListModulesCommand;
 use Yireo\ExtensionChecker\Console\Command\ScanCommand;
 use Yireo\ExtensionChecker\PhpClass\ClassInspector\ClassDetectorListing;
 use Yireo\ExtensionChecker\PhpClass\ClassInspector\CommandClassDetector;
@@ -45,11 +48,12 @@ class CommandClassDetectorTest extends TestCase
         ObjectManager::setInstance($objectManager);
 
         $scanCommand = $this->getMockBuilder(ScanCommand::class)->disableOriginalConstructor()->getMock();
+        $listModulesCommand = $this->getMockBuilder(ListModulesCommand::class)->disableOriginalConstructor()->getMock();
         $cli = $this->createMock(Cli::class);
         $cli->method('find')->willReturnCallback(
             fn (string $name) => match ($name) {
                 'yireo_extensionchecker:scan' => $scanCommand,
-                'yireo_extensionchecker:list:modules' => new Command('yireo_extensionchecker:list:modules'),
+                'yireo_extensionchecker:list:modules' => $listModulesCommand,
                 default => throw new CommandNotFoundException('Not found'),
             }
         );
@@ -71,7 +75,7 @@ $this->getApplication()->find('unknown:command');
 $this->getApplication()->find($dynamicName);
 PHP);
 
-        $this->assertSame([get_class($scanCommand), Command::class], $classNames);
+        $this->assertSame([get_class($scanCommand), get_class($listModulesCommand)], $classNames);
         $this->assertSame($objectManager, ObjectManager::getInstance(), 'Global ObjectManager is restored');
 
         $detector->getClassNames("->find('yireo_extensionchecker:list:modules')");
@@ -109,6 +113,33 @@ PHP);
             'yireo_extensionchecker:list:modules',
             'yireo_extensionchecker:list-classes',
         ], $foundNames);
+    }
+
+    public function testIgnoresBuiltInSymfonyCommands()
+    {
+        ObjectManager::setInstance($this->createMock(ObjectManagerInterface::class));
+
+        $cli = $this->createMock(Cli::class);
+        $cli->method('find')->willReturnCallback(
+            fn (string $name) => match ($name) {
+                'list' => new ListCommand(),
+                'help' => new HelpCommand(),
+                default => new Command($name),
+            }
+        );
+
+        $cliFactory = $this->getCliFactory();
+        $cliFactory->method('create')->willReturn($cli);
+
+        $detector = new CommandClassDetector($cliFactory);
+        $classNames = $detector->getClassNames(<<<'PHP'
+<?php
+$collection->find('list');
+$dom->find("help");
+$application->find('yireo_extensionchecker:scan');
+PHP);
+
+        $this->assertSame([], $classNames);
     }
 
     public function testClassDetectorListingContainsCommandClassDetector()

@@ -33,7 +33,12 @@ class CommandClassDetector implements ClassDetectorInterface
                 continue;
             }
 
-            $classnames[] = get_class($command);
+            $className = get_class($command);
+            if (str_starts_with($className, 'Symfony\\Component\\Console\\')) {
+                continue;
+            }
+
+            $classnames[] = $className;
         }
 
         return $classnames;
