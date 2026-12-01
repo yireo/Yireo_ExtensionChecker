@@ -192,9 +192,13 @@ class ClassInspector
      */
     private function getDependenciesFromFileContents(string $fileName): array
     {
+        $fileContents = is_file($fileName) ? file_get_contents($fileName) : false;
+        if ($fileContents === false) {
+            return [];
+        }
+
         $classNames = [];
         foreach ($this->classDetectorListing->get() as $classDetector) {
-            $fileContents = file_get_contents($fileName);
             $classNames = array_merge($classNames, $classDetector->getClassNames($fileContents));
         }
 
