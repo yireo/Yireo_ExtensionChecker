@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.0] - 02 December 2026
+### Added
+- Detect Hyvä usage through `hyva.*()` calls, `$viewModels` and `$hyvaCsp` in templates, and `hyva_*` layout handles and filenames. Template and layout patterns are configurable through DI. References to `Hyva\Theme\` classes are detected even when Hyvä is not installed (#31).
+
+### Changed
+- Treat Hyvä template references as optional dependencies so modules can ship Hyvä and Luma templates side by side.
+- Read each scanned file once for all PHP class detectors instead of rereading it for each detector.
+
+### Fixed
+- Stop reporting optional dependencies as missing from `module.xml`.
+- Ignore commented-out references in XML, layouts, Knockout templates and PHTML while still scanning Knockout bindings and PHP docblocks (#68).
+- Detect dependencies on custom modules outside `vendor/` even when their PHP namespace differs from their registered module name (#44).
+- Detect Magento console command references in double quotes and in environments without `app/etc/env.php`; stop treating unrelated calls such as `find('list')` as Symfony command dependencies.
+
 ## [2.8.0] - 01 December 2026
 ### Added
 - Detect module dependencies in JavaScript files and KnockoutJS templates: RequireJS module IDs in `define()`, `require()` and templates count as hard requirements, modules in `requirejs-config.js` as soft requirements, and `ui*` aliases map to `Magento_Ui` (#6)
