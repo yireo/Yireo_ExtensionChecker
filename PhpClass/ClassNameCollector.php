@@ -53,7 +53,8 @@ class ClassNameCollector
                 continue;
             }
 
-            if (strstr($relativeFile, '/Test/Mftf/') || strstr($relativeFile, '/Test/Fixture/')) {
+            if (strstr($relativeFile, '/Test/Mftf/') || strstr($relativeFile, '/Test/Fixture/')
+                || strstr($relativeFile, '/Test/Eris/')) {
                 continue;
             }
 

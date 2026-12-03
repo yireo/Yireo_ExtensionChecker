@@ -244,6 +244,7 @@ class ScanComposerRequirements
             'magento/magento-composer-installer',
             'phpstan/phpstan',
             'bitexpert/phpstan-magento',
+            'giorgiosironi/eris',
             'yireo/magento2-integration-test-helper',
         ];
 

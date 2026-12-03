@@ -17,6 +17,7 @@ class ClassNameCollectorModuleFolderTest extends TestCase
         $folder = $this->createTemporaryFolder([
             'Test/Integration/_files/Acme_Fixture/Model/Foo.php' => "<?php\nnamespace Acme\\Fixture\\Model;\nclass Foo {}\n",
             'Test/Integration/_files/Acme_Fixture/Test/Fixture/Bar.php' => "<?php\nnamespace Acme\\Fixture\\Test\\Fixture;\nclass Bar {}\n",
+            'Test/Integration/_files/Acme_Fixture/Test/Eris/FooTest.php' => "<?php\nnamespace Acme\\Fixture\\Test\\Eris;\nclass FooTest {}\n",
             'Test/Integration/_files/Acme_Fixture/Test/Integration/_files/baz.php' => "<?php\nreturn [];\n",
         ]);
         $moduleFolder = realpath($folder) . '/Test/Integration/_files/Acme_Fixture';
@@ -24,6 +25,7 @@ class ClassNameCollectorModuleFolderTest extends TestCase
         $classNames = $this->getClassNameCollector()->getClassNamesFromFiles([
             $moduleFolder . '/Model/Foo.php',
             $moduleFolder . '/Test/Fixture/Bar.php',
+            $moduleFolder . '/Test/Eris/FooTest.php',
             $moduleFolder . '/Test/Integration/_files/baz.php',
         ], $moduleFolder);
 
