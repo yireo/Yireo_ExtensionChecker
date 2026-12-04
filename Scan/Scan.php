@@ -6,8 +6,13 @@ use InvalidArgumentException;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Exception\NotFoundException;
 use Magento\Framework\Exception\ValidatorException;
+use RuntimeException;
 use Yireo\ExtensionChecker\ComponentDetector\ComponentDetectorList;
+use Yireo\ExtensionChecker\Composer\ComposerFileProvider;
 use Yireo\ExtensionChecker\Config\RuntimeConfig;
+use Yireo\ExtensionChecker\Exception\ComposerFileNotFoundException;
+use Yireo\ExtensionChecker\Message\MessageBucket;
+use Yireo\ExtensionChecker\Message\MessageGroupLabels;
 use Yireo\ExtensionChecker\Util\ModuleInfo;
 
 class Scan
@@ -19,6 +24,8 @@ class Scan
     private ScanComposerRequirements $scanComposerRequirements;
     private RuntimeConfig $runtimeConfig;
     private ScanComposerFile $scanComposerFile;
+    private ComposerFileProvider $composerFileProvider;
+    private MessageBucket $messageBucket;
 
     /**
      * Scan constructor.
@@ -29,6 +36,8 @@ class Scan
      * @param ScanDeprecatedClasses $scanDeprecatedClasses
      * @param ScanComposerRequirements $scanComposerRequirements
      * @param RuntimeConfig $runtimeConfig
+     * @param ComposerFileProvider $composerFileProvider
+     * @param MessageBucket $messageBucket
      */
     public function __construct(
         ModuleInfo $moduleInfo,
@@ -37,7 +46,9 @@ class Scan
         ScanDeprecatedClasses $scanDeprecatedClasses,
         ScanComposerRequirements $scanComposerRequirements,
         ScanComposerFile $scanComposerFile,
-        RuntimeConfig $runtimeConfig
+        RuntimeConfig $runtimeConfig,
+        ComposerFileProvider $composerFileProvider,
+        MessageBucket $messageBucket
     ) {
         $this->moduleInfo = $moduleInfo;
         $this->componentDetectorList = $componentDetectorList;
@@ -46,6 +57,8 @@ class Scan
         $this->scanComposerRequirements = $scanComposerRequirements;
         $this->scanComposerFile = $scanComposerFile;
         $this->runtimeConfig = $runtimeConfig;
+        $this->composerFileProvider = $composerFileProvider;
+        $this->messageBucket = $messageBucket;
     }
 
     /**
@@ -68,14 +81,35 @@ class Scan
 
         $components = $this->componentDetectorList->getComponentsByModuleName($moduleName);
         $this->scanModuleXmlDependencies->scan($moduleName, $components);
-        $this->scanComposerRequirements->scan($moduleName, $components);
+
+        $hasComposerFile = $this->hasReadableComposerFile($moduleName);
+        if ($hasComposerFile) {
+            $this->scanComposerRequirements->scan($moduleName, $components);
+        }
 
         if (!$this->runtimeConfig->isHideDeprecated()) {
             $this->scanDeprecatedClasses->scan($moduleName);
         }
 
-        if (!$this->runtimeConfig->isSkipLicenseCheck()) {
+        if ($hasComposerFile && !$this->runtimeConfig->isSkipLicenseCheck()) {
             $this->scanComposerFile->scan($moduleName);
         }
+    }
+
+    private function hasReadableComposerFile(string $moduleName): bool
+    {
+        try {
+            $this->composerFileProvider->getComposerFileByModuleName($moduleName)->getData();
+            return true;
+        } catch (ComposerFileNotFoundException $composerFileNotFoundException) {
+            $message = 'No composer.json found for this module';
+            $suggestion = 'Add a composer.json file to the module';
+        } catch (RuntimeException $runtimeException) {
+            $message = 'Composer file could not be parsed';
+            $suggestion = $runtimeException->getMessage();
+        }
+
+        $this->messageBucket->add($message, MessageGroupLabels::GROUP_COMPOSER_ISSUES, $suggestion, $moduleName);
+        return false;
     }
 }
