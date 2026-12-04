@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.0] - 04 December 2026
+### Added
+- Report usage of deprecated dependencies, including `@deprecated` parent and imported classes of a module (for instance `Magento\Framework\Registry`).
+
+### Fixed
+- Stop reporting a declared `hyva-themes/magento2-theme-module` requirement as both missing and needless when Hyvä is not installed.
+- Stop suggesting "Perhaps use ~?" for packages without a known version.
+- Report a missing or unparsable `composer.json` once and skip the composer-based scans, instead of aborting the scan or reporting every dependency as missing.
+- Collect dependencies of abstract classes, traits and enums, so their requirements are no longer reported as possibly not needed.
+- Skip `Test/Eris/` files before autoloading and ignore `giorgiosironi/eris` as a composer requirement.
+
 ## [2.9.0] - 02 December 2026
 ### Added
 - Detect Hyvä usage through `hyva.*()` calls, `$viewModels` and `$hyvaCsp` in templates, and `hyva_*` layout handles and filenames. Template and layout patterns are configurable through DI. References to `Hyva\Theme\` classes are detected even when Hyvä is not installed (#31).
