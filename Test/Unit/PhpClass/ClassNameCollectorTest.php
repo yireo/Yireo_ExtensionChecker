@@ -47,6 +47,23 @@ class ClassNameCollectorTest extends TestCase
         $this->assertSame(['Acme\Example\Model\Foo'], $classNames);
     }
 
+    public function testEnumNameIsDetected(): void
+    {
+        $file = $this->moduleDir . '/Model/Status.php';
+        file_put_contents(
+            $file,
+            "<?php\nnamespace Acme\\Example\\Model;\nenum Status: string { case Active = 'active'; }\n"
+        );
+
+        $collector = new ClassNameCollector($this->createStub(ClassInspector::class), $this->createStub(MessageBucket::class));
+
+        try {
+            $this->assertSame('Acme\Example\Model\Status', $collector->getClassNameFromFile($file));
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function testClassConstantIsNotTakenAsClassName(): void
     {
         $file = $this->moduleDir . '/Model/Bar.php';

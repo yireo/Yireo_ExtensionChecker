@@ -93,7 +93,7 @@ class ClassInspector
      */
     public function getDependencies(): array
     {
-        if (!$this->isInstantiable($this->className)) {
+        if (!$this->isInspectable($this->className)) {
             return [];
         }
 
@@ -302,31 +302,18 @@ class ClassInspector
      * @param $className
      * @return bool
      */
-    private function isInstantiable($className): bool
+    private function isInspectable($className): bool
     {
         if (trait_exists($className)) {
-            return false;
-        }
-
-        $instanceType = $this->objectManagerConfig->getPreference($className);
-        if (empty($instanceType)) {
-            return class_exists($className) || interface_exists($className);
-        }
-
-        $reflectionClass = new ReflectionClass($instanceType);
-        if ($reflectionClass->isInterface()) {
             return true;
         }
 
-        if (!$reflectionClass->isInstantiable()) {
-            return false;
+        $instanceType = (string)$this->objectManagerConfig->getPreference($className);
+        if ($instanceType !== '' && $instanceType !== ltrim((string)$className, '\\')) {
+            return class_exists($instanceType) || interface_exists($instanceType);
         }
 
-        if ($reflectionClass->isAbstract()) {
-            return false;
-        }
-
-        return true;
+        return class_exists($className) || interface_exists($className);
     }
 
     /**
@@ -338,7 +325,7 @@ class ClassInspector
             return $this->registry[$this->className];
         }
 
-        if ($this->isInstantiable($this->className) === false) {
+        if ($this->isInspectable($this->className) === false) {
             throw new ReflectionException('Class "' . $this->className . '" does not exist');
         }
 

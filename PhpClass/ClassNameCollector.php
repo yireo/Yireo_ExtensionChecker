@@ -227,9 +227,13 @@ class ClassNameCollector
         $foundClass = false;
         $class = '';
         $previousToken = null;
+        $declarationTokens = [T_CLASS, T_INTERFACE, T_TRAIT];
+        if (defined('T_ENUM')) {
+            $declarationTokens[] = T_ENUM;
+        }
 
         foreach ($tokens as $token) {
-            if (is_array($token) && ($token[0] === T_CLASS || $token[0] === T_INTERFACE || $token[0] === T_TRAIT)
+            if (is_array($token) && in_array($token[0], $declarationTokens, true)
                 && !(is_array($previousToken) && $previousToken[0] === T_DOUBLE_COLON)) {
                 $foundClass = true;
             }
