@@ -37,7 +37,7 @@ class ComposerProvider
      */
     public function getSuggestedVersion(string $version): string
     {
-        if ($version === '*') {
+        if ($version === '*' || $version === '') {
             return '';
         }
 

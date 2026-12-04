@@ -96,10 +96,8 @@ class ScanComposerRequirements
         if ($component->isDevRequirement()) {
             $message .= ' (require-dev)';
         }
-        $suggestion = sprintf('Current version is %s. ', $version);
-        if ($this->composerProvider->shouldSuggestVersion($packageName)) {
-            $suggestion .= sprintf('Perhaps use %s?', $this->composerProvider->getSuggestedVersion($version));
-        }
+        $suggestion = $version !== '' ? sprintf('Current version is %s. ', $version) : 'Current version is unknown. ';
+        $suggestion .= $this->getVersionSuggestion($packageName, $version);
 
         $this->messageBucket->add(
             $message,
@@ -180,9 +178,7 @@ class ScanComposerRequirements
         $version = $this->composerProvider->getVersionByComposerName($requirement);
         $message = 'Composer requirement "'.$requirement.'" set to wildcard version';
         $suggestion = 'Current version is set to *. ';
-        if ($this->composerProvider->shouldSuggestVersion($requirement)) {
-            $suggestion .= sprintf('Perhaps use %s?', $this->composerProvider->getSuggestedVersion($version));
-        }
+        $suggestion .= $this->getVersionSuggestion($requirement, $version);
 
         $this->messageBucket->add(
             $message,
@@ -284,5 +280,19 @@ class ScanComposerRequirements
         }
 
         return null;
+    }
+
+    private function getVersionSuggestion(string $packageName, string $version): string
+    {
+        if (false === $this->composerProvider->shouldSuggestVersion($packageName)) {
+            return '';
+        }
+
+        $suggestedVersion = $this->composerProvider->getSuggestedVersion($version);
+        if ($suggestedVersion === '') {
+            return '';
+        }
+
+        return sprintf('Perhaps use %s?', $suggestedVersion);
     }
 }

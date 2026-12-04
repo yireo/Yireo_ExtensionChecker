@@ -2,6 +2,7 @@
 
 namespace Yireo\ExtensionChecker\Test\Unit\Scan;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Yireo\ExtensionChecker\Component\Component;
 use Yireo\ExtensionChecker\Composer\ComposerFile;
@@ -74,7 +75,30 @@ class ScanComposerRequirementsTest extends TestCase
         $this->assertContains(MessageGroupLabels::GROUP_UNNECESSARY_COMPOSER_DEP, $this->getMessageGroups());
     }
 
-    private function scan(array $requirements, array $components): void
+    /**
+     * @dataProvider versionSuggestionProvider
+     */
+    #[DataProvider('versionSuggestionProvider')]
+    public function testVersionSuggestionOfMissingDependency(string $version, string $expectedSuggestion)
+    {
+        $composerProvider = new ComposerProvider($this->createMock(ComposerFileProvider::class));
+        $this->scan([], [
+            new Component('Yireo_Foo', 'module', 'yireo/foo', $version, true),
+        ], $composerProvider);
+
+        $this->assertSame([$expectedSuggestion], array_column($this->messages, 'suggestion'));
+    }
+
+    public static function versionSuggestionProvider(): array
+    {
+        return [
+            'known version' => ['104.0.3', 'Current version is 104.0.3. Perhaps use ^104.0?'],
+            'unstable version' => ['0.3.1', 'Current version is 0.3.1. Perhaps use ~0.3.1?'],
+            'unknown version' => ['', 'Current version is unknown. '],
+        ];
+    }
+
+    private function scan(array $requirements, array $components, ?ComposerProvider $composerProvider = null): void
     {
         $this->messages = [];
 
@@ -85,9 +109,11 @@ class ScanComposerRequirementsTest extends TestCase
         $composerFileProvider->method('getComposerFileByModuleName')->willReturn($composerFile);
 
         $messageBucket = $this->createMock(MessageBucket::class);
-        $messageBucket->method('add')->willReturnCallback(function (string $message, string $group) {
-            $this->messages[] = ['message' => $message, 'group' => $group];
-        });
+        $messageBucket->method('add')->willReturnCallback(
+            function (string $message, string $group, string $suggestion = '') {
+                $this->messages[] = ['message' => $message, 'group' => $group, 'suggestion' => $suggestion];
+            }
+        );
 
         $checkerConfiguration = $this->createMock(CheckerConfiguration::class);
         $checkerConfiguration->method('isIgnored')->willReturn(false);
@@ -96,7 +122,7 @@ class ScanComposerRequirementsTest extends TestCase
         $scanComposerRequirements = new ScanComposerRequirements(
             $composerFileProvider,
             $messageBucket,
-            $this->createMock(ComposerProvider::class),
+            $composerProvider ?? $this->createMock(ComposerProvider::class),
             new RuntimeConfig(),
             $checkerConfiguration
         );
