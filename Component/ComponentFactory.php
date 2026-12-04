@@ -19,6 +19,7 @@ class ComponentFactory
     private ComposerProvider $composerProvider;
     private MessageBucket $messageBucket;
     private RuntimeConfig $runtimeConfig;
+    private array $knownPackageNames;
 
     /**
      * @var Component[]
@@ -30,19 +31,23 @@ class ComponentFactory
      * @param ComposerFileProvider $composerFileProvider
      * @param ComposerProvider $composerProvider
      * @param MessageBucket $messageBucket
+     * @param RuntimeConfig $runtimeConfig
+     * @param string[] $knownPackageNames
      */
     public function __construct(
         ObjectManagerInterface $objectManager,
         ComposerFileProvider $composerFileProvider,
         ComposerProvider $composerProvider,
         MessageBucket $messageBucket,
-        RuntimeConfig $runtimeConfig
+        RuntimeConfig $runtimeConfig,
+        array $knownPackageNames = []
     ) {
         $this->objectManager = $objectManager;
         $this->composerFileProvider = $composerFileProvider;
         $this->composerProvider = $composerProvider;
         $this->messageBucket = $messageBucket;
         $this->runtimeConfig = $runtimeConfig;
+        $this->knownPackageNames = $knownPackageNames;
     }
 
     /**
@@ -72,7 +77,7 @@ class ComponentFactory
             $composerFile = $this->composerFileProvider->getComposerFileByModuleName($moduleName);
             $packageName = $composerFile->getName();
         } catch (FileSystemException|NotFoundException|RuntimeException $e) {
-            $packageName = '';
+            $packageName = (string)($this->knownPackageNames[$moduleName] ?? '');
             $this->messageBucket->debug($e->getMessage());
         }
 

@@ -79,6 +79,23 @@ class ComponentFactoryTest extends TestCase
         $this->assertTrue($component->isHardRequirement());
     }
 
+    public function testUninstalledModuleGetsKnownPackageName()
+    {
+        $componentFactory = $this->getComponentFactory(['Hyva_Theme' => 'hyva-themes/magento2-theme-module']);
+
+        $this->assertSame(
+            'hyva-themes/magento2-theme-module',
+            $componentFactory->createByModuleName('Hyva_Theme', true)->getPackageName()
+        );
+        $this->assertSame('', $componentFactory->createByModuleName('Unknown_Module')->getPackageName());
+    }
+
+    public function testInstalledModuleKeepsComposerPackageName()
+    {
+        $componentFactory = $this->getComponentFactory(['Foo_Bar' => 'foo/other']);
+        $this->assertSame('foo/bar', $componentFactory->createByModuleName('Foo_Bar')->getPackageName());
+    }
+
     public function testMagentoFrameworkModuleDoesNotThrow()
     {
         $component = $this->getComponentFactory()->createByModuleName('Magento_Framework');
@@ -106,7 +123,7 @@ class ComponentFactoryTest extends TestCase
         $this->assertSame('7.0.0', $componentFactory->createByLibraryName('foo/library', '7.0.0')->getPackageVersion());
     }
 
-    private function getComponentFactory(): ComponentFactory
+    private function getComponentFactory(array $knownPackageNames = []): ComponentFactory
     {
         $objectManager = $this->createMock(ObjectManagerInterface::class);
         $objectManager->method('create')->willReturnCallback(
@@ -143,6 +160,7 @@ class ComponentFactoryTest extends TestCase
         $composerProvider->method('getVersionByComposerName')->willReturnMap([
             ['foo/bar', '1.2.3'],
             ['foo/library', '4.5.6'],
+            ['hyva-themes/magento2-theme-module', ''],
             ['', ''],
         ]);
 
@@ -151,7 +169,8 @@ class ComponentFactoryTest extends TestCase
             $composerFileProvider,
             $composerProvider,
             $this->createMock(MessageBucket::class),
-            new RuntimeConfig()
+            new RuntimeConfig(),
+            $knownPackageNames
         );
     }
 }

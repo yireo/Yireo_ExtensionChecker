@@ -134,6 +134,14 @@
         </arguments>
     </type>
 
+    <type name="Yireo\ExtensionChecker\Component\ComponentFactory">
+        <arguments>
+            <argument name="knownPackageNames" xsi:type="array">
+                <item name="Hyva_Theme" xsi:type="string">hyva-themes/magento2-theme-module</item>
+            </argument>
+        </arguments>
+    </type>
+
     <type name="Yireo\ExtensionChecker\PhpClass\ClassInspector\ClassDetectorListing">
         <arguments>
             <argument name="commandClassDetector" xsi:type="object">Yireo\ExtensionChecker\PhpClass\ClassInspector\CommandClassDetector\Proxy</argument>
