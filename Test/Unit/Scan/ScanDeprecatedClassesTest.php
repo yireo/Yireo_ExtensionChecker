@@ -46,4 +46,42 @@ class ScanDeprecatedClassesTest extends TestCase
 
         (new ScanDeprecatedClasses($messageBucket, $classInspector, $moduleCollector))->scan('Foo_Bar');
     }
+
+    public function testReportsDeprecatedDependenciesOnce()
+    {
+        $moduleCollector = $this->createMock(ModuleCollector::class);
+        $moduleCollector->method('getClassNamesFromModule')->with('Foo_Bar')
+            ->willReturn(['Foo\First', 'Foo\Second']);
+
+        $classInspector = $this->createMock(ClassInspector::class);
+        $currentClass = '';
+        $classInspector->method('setClassName')->willReturnCallback(
+            function (string $className) use ($classInspector, &$currentClass) {
+                $currentClass = $className;
+                return $classInspector;
+            }
+        );
+        $classInspector->method('getDependencies')->willReturnCallback(
+            function () use (&$currentClass) {
+                return in_array($currentClass, ['Foo\First', 'Foo\Second'], true)
+                    ? ['Vendor\Legacy', 'Vendor\Current']
+                    : [];
+            }
+        );
+        $classInspector->method('isDeprecated')->willReturnCallback(
+            function () use (&$currentClass) {
+                return $currentClass === 'Vendor\Legacy';
+            }
+        );
+
+        $messageBucket = $this->createMock(MessageBucket::class);
+        $messageBucket->expects($this->once())->method('add')->with(
+            'Usage of class "Vendor\Legacy" is deprecated',
+            MessageGroupLabels::GROUP_PHP_DEPRECATED,
+            '',
+            'Foo_Bar'
+        );
+
+        (new ScanDeprecatedClasses($messageBucket, $classInspector, $moduleCollector))->scan('Foo_Bar');
+    }
 }
