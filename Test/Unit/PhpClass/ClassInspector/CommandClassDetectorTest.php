@@ -96,6 +96,29 @@ PHP);
         $this->assertSame([], $classNames);
     }
 
+    public function testReturnsNoClassNamesWhenCommandListFails()
+    {
+        $commandList = $this->createMock(CommandListInterface::class);
+        $commandList->expects($this->once())
+            ->method('getCommands')
+            ->willThrowException(new \DomainException('Connection "default" is not defined'));
+
+        $detector = new CommandClassDetector($commandList);
+        $this->assertSame([], $detector->getClassNames("<?php \$ledger->find('another-landing-operation');"));
+        $this->assertSame([], $detector->getClassNames("<?php \$application->find('yireo_extensionchecker:scan');"));
+    }
+
+    public function testIgnoresNonCommandFindCalls()
+    {
+        $commandList = $this->createMock(CommandListInterface::class);
+        $commandList->method('getCommands')->willReturn([
+            $this->getCommandMock(ScanCommand::class, 'yireo_extensionchecker:scan'),
+        ]);
+
+        $detector = new CommandClassDetector($commandList);
+        $this->assertSame([], $detector->getClassNames("<?php \$ledger->find('another-landing-operation');"));
+    }
+
     public function testClassDetectorListingContainsCommandClassDetector()
     {
         $detector = new CommandClassDetector($this->createMock(CommandListInterface::class));

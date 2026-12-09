@@ -3,6 +3,7 @@
 namespace Yireo\ExtensionChecker\PhpClass\ClassInspector;
 
 use Magento\Framework\Console\CommandListInterface;
+use Throwable;
 
 class CommandClassDetector implements ClassDetectorInterface
 {
@@ -47,13 +48,17 @@ class CommandClassDetector implements ClassDetectorInterface
         }
 
         $this->commandClassNames = [];
-        foreach ($this->commandList->getCommands() as $command) {
-            $className = get_class($command);
-            foreach (array_merge([$command->getName()], $command->getAliases()) as $commandName) {
-                if (!empty($commandName)) {
-                    $this->commandClassNames[$commandName] = $className;
+        try {
+            foreach ($this->commandList->getCommands() as $command) {
+                $className = get_class($command);
+                foreach (array_merge([$command->getName()], $command->getAliases()) as $commandName) {
+                    if (!empty($commandName)) {
+                        $this->commandClassNames[$commandName] = $className;
+                    }
                 }
             }
+        } catch (Throwable $exception) {
+            $this->commandClassNames = [];
         }
 
         return $this->commandClassNames;
