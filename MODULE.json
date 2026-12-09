@@ -21,8 +21,8 @@
     "components": [],
     "config": [],
     "tests": {
-        "unit": 262,
-        "integration": 75,
+        "unit": 264,
+        "integration": 78,
         "functional": 0
     },
     "module_name": "Yireo_ExtensionChecker",
