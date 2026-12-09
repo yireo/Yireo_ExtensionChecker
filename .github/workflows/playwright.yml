@@ -144,7 +144,7 @@ jobs:
           [[ "$MAGENTO_MODULE" =~ ^[A-Za-z0-9]+_[A-Za-z0-9]+$ ]] || { echo "::error::Invalid module name"; exit 1; }
           echo "COMPOSER_NAME=$COMPOSER_NAME" >> "$GITHUB_ENV"
           echo "MAGENTO_MODULE=$MAGENTO_MODULE" >> "$GITHUB_ENV"
-          COMPOSER_DEV_REQUIREMENTS=$(jq -r '.["require-dev"] // {} | del(."phpunit/phpunit", ."phpstan/phpstan", ."bitexpert/phpstan-magento") | to_entries | map(select(env.PLAYWRIGHT_THEME == "hyva" or (.key | test("^(hyva-themes/|loki-checkout/magento2-hyva$)") | not))) | map("\(.key):\(.value|gsub("[[:space:]]+"; ""))") | join(" ")' composer.json)
+          COMPOSER_DEV_REQUIREMENTS=$(jq -r '.["require-dev"] // {} | del(."phpunit/phpunit", ."phpstan/phpstan", ."bitexpert/phpstan-magento", ."loki/magento2-functional-tests", ."loki-checkout/magento2-functional-tests") | to_entries | map(select(env.PLAYWRIGHT_THEME == "hyva" or (.key | test("^(hyva-themes/|loki-checkout/magento2-hyva$)") | not))) | map("\(.key):\(.value|gsub("[[:space:]]+"; ""))") | join(" ")' composer.json)
           echo "COMPOSER_DEV_REQUIREMENTS=$COMPOSER_DEV_REQUIREMENTS" >> "$GITHUB_ENV"
           PHP_CONTAINER="${{ job.services.php.id }}"
           if [ -z "$PHP_CONTAINER" ] && [ -n "$ACT" ]; then
@@ -225,7 +225,7 @@ jobs:
               "${COMPOSER_NAME}:@dev" ${EXTRA_PACKAGES} \
               loki/magento2-functional-tests:dev-main \
               yireo/magento2-enable-module-sequence:@dev
-            test -z "${COMPOSER_DEV_REQUIREMENTS}" || composer require -n --dev --prefer-dist --with-all-dependencies -- ${COMPOSER_DEV_REQUIREMENTS}
+            test -z "${COMPOSER_DEV_REQUIREMENTS}" || composer require -n --dev --prefer-dist -- ${COMPOSER_DEV_REQUIREMENTS}
           '
 
       - name: Install Hyva dependencies
@@ -236,7 +236,7 @@ jobs:
             if [[ $COMPOSER_NAME == loki-checkout/* && $COMPOSER_NAME != loki-checkout/magento2-hyva ]]; then
               extra+=(loki-checkout/magento2-hyva)
             fi
-            composer require -n --prefer-dist --with-all-dependencies -- "${extra[@]}" \
+            composer require -n --prefer-dist -- "${extra[@]}" \
               hyva-themes/magento2-default-theme-csp hyva-themes/magento2-theme-module \
               hyva-themes/magento2-base-layout-reset hyva-themes/magento2-email-module \
               hyva-themes/magento2-graphql-tokens hyva-themes/magento2-graphql-view-model \
@@ -346,6 +346,7 @@ jobs:
           TEST_TIMEOUT: ${{ vars.TEST_TIMEOUT || '60000' }}
           PLAYWRIGHT_RETRIES: ${{ vars.PLAYWRIGHT_RETRIES || '1' }}
           PLAYWRIGHT_MAX_FAILURES: ${{ vars.PLAYWRIGHT_MAX_FAILURES || '5' }}
+          SKIP_PLAYWRIGHT_LIVE_TEST: ${{ vars.SKIP_PLAYWRIGHT_LIVE_TEST || '' }}
           SPEC_FILTER: ${{ matrix.filter }}
         run: |
           echo "Creating /tmp/magento/.env.playwright..."
