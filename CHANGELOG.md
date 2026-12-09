@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.11.0] - 09 December 2026
+### Added
+- Show the exception trace of a failing scan when running with `-vvv` (#71).
+
+### Fixed
+- Stop scans from failing with `Connection "default" is not defined` when no database is configured, by loading the console command list only when needed (#71).
+
 ## [2.10.0] - 04 December 2026
 ### Added
 - Report usage of deprecated dependencies, including `@deprecated` parent and imported classes of a module (for instance `Magento\Framework\Registry`).
