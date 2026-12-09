@@ -321,6 +321,45 @@ class ScanCommandTest extends TestCase
         $this->assertStringContainsString('Exception', $commandTester->getDisplay());
     }
 
+    public function testThrownExceptionShowsOnlyMessageWithoutDebugVerbosity()
+    {
+        $commandTester = $this->getThrowingCommandTester();
+
+        $this->assertSame(1, $commandTester->execute(
+            ['--module' => 'Foo_Bar'],
+            ['verbosity' => OutputInterface::VERBOSITY_VERY_VERBOSE]
+        ));
+        $display = $commandTester->getDisplay();
+        $this->assertStringContainsString('Connection "default" is not defined', $display);
+        $this->assertStringNotContainsString(RuntimeException::class, $display);
+        $this->assertStringNotContainsString(__FILE__, $display);
+    }
+
+    public function testThrownExceptionShowsTraceWithDebugVerbosity()
+    {
+        $commandTester = $this->getThrowingCommandTester();
+
+        $this->assertSame(1, $commandTester->execute(
+            ['--module' => 'Foo_Bar'],
+            ['verbosity' => OutputInterface::VERBOSITY_DEBUG]
+        ));
+        $display = $commandTester->getDisplay();
+        $this->assertStringContainsString('Connection "default" is not defined', $display);
+        $this->assertStringContainsString(RuntimeException::class . ' in ' . __FILE__ . ':', $display);
+        $this->assertStringContainsString('#0 ', $display);
+    }
+
+    private function getThrowingCommandTester(): CommandTester
+    {
+        $runtimeConfig = new RuntimeConfig();
+        $scan = $this->createMock(Scan::class);
+        $scan->method('scan')->willThrowException(new RuntimeException('Connection "default" is not defined'));
+
+        return new CommandTester(
+            new ScanCommand($scan, new Json(), $runtimeConfig, $this->getMessageBucket($runtimeConfig))
+        );
+    }
+
     private function getDebugScan(MessageBucket $messageBucket, bool $withFinding): Scan
     {
         $scan = $this->createMock(Scan::class);

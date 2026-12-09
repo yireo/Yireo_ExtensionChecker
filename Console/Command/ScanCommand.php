@@ -168,6 +168,12 @@ class ScanCommand extends Command
             return $this->outputTable($output, $messages);
         } catch (\Throwable $e) {
             $errorOutput?->writeln('<error>' . $this->escapeOutput($e->getMessage()) . '</error>');
+            if ($output->isDebug()) {
+                $errorOutput?->writeln($this->escapeOutput(
+                    get_class($e) . ' in ' . $e->getFile() . ':' . $e->getLine() . PHP_EOL . $e->getTraceAsString()
+                ));
+            }
+
             return 1;
         }
     }
