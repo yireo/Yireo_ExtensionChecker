@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.11.1] - 10 December 2026
+### Fixed
+- Stop scans from aborting with `Connection "default" is not defined` when a scanned file calls `->find('...')` without an installed Magento: a console command list that fails to build is now treated as empty (#71).
+
 ## [2.11.0] - 09 December 2026
 ### Added
 - Show the exception trace of a failing scan when running with `-vvv` (#71).
